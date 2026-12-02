@@ -28,9 +28,9 @@ Say **“Grill me on this proof.”** The tutor tests one inference at a time. F
 
 *The demos above show the app with an original sample handout and replayed tutor replies.*
 
-### Independent Set → Vertex Cover
+### Dive deeper after a proof
 
-The learner writes the complement reduction on Blackboard. The tutor then asks whether a 2-approximate independent set can yield a vertex cover with an unbounded approximation ratio. With one hint, the learner draws a star and works out the ratio.
+Once you complete a proof, the tutor can offer a variation that changes an assumption or tests how far your argument extends. Try it, request one hint if you get stuck, and get feedback on your reasoning.
 
 ![Handwritten Independent Set to Vertex Cover proof, followed by the tutor's approximation question and a star counterexample](docs/demos/independent-set-vertex-cover.gif)
 
