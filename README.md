@@ -34,8 +34,6 @@ Once you complete a proof, the tutor can offer a variation that changes an assum
 
 ![Handwritten Independent Set to Vertex Cover proof, followed by the tutor's approximation question and a star counterexample](docs/demos/independent-set-vertex-cover.gif)
 
-*Simulated pen input and live tutor assessment. The follow-up was prepared for the demo.*
-
 ## Quick start
 
 The full tutor and iPad workflow use **macOS**, **Node.js 24**, and a **Codex CLI signed in with a ChatGPT account**. The tutor uses that account's Codex access.
