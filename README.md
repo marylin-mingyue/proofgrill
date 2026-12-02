@@ -26,7 +26,15 @@ Say **“Grill me on this proof.”** The tutor tests one inference at a time. F
 
 ![A BFS proof drill ends with animated stars, a reasoning recap, and the tutor's questions](docs/demos/proof-recap.gif)
 
-*The demos show the app with an original sample handout and replayed tutor replies.*
+*The demos above show the app with an original sample handout and replayed tutor replies.*
+
+### Independent Set → Vertex Cover
+
+The learner writes the complement reduction on Blackboard. The tutor then asks whether a 2-approximate independent set can yield a vertex cover with an unbounded approximation ratio. With one hint, the learner draws a star and works out the ratio.
+
+![Handwritten Independent Set to Vertex Cover proof, followed by the tutor's approximation question and a star counterexample](docs/demos/independent-set-vertex-cover.gif)
+
+*Simulated pen input and live tutor assessment. The follow-up was prepared for the demo.*
 
 ## Quick start
 
