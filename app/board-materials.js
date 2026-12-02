@@ -47,19 +47,22 @@ function passagesFor(page, content) {
   return passages;
 }
 
-export async function readBoardMaterial(file) {
+export async function readBoardMaterial(file, { pageNumbers, signal, id = crypto.randomUUID() } = {}) {
   const extension = file.name.split('.').at(-1).toLowerCase();
   const kind = extension === 'pdf' ? 'pdf' : ['txt', 'md', 'markdown'].includes(extension) ? 'text' : '';
   if (!kind) throw new Error('支持 PDF、TXT 和 Markdown。');
   if (file.size > fileLimit) throw new Error('单份资料最多 20 MB。');
-  const { pages, pageCount } = kind === 'pdf' ? await extractPdfText(file, pageLimit) :
+  const { pages, pageCount } = kind === 'pdf' ? await extractPdfText(file, pageLimit, pageNumbers, signal) :
     { pages: [{ page: null, text: await file.text() }], pageCount: null };
+  if (pageCount > pageLimit) throw new Error('PDF 最多支持 ' + pageLimit + ' 页。');
   if (pages.reduce((length, page) => length + page.text.length, 0) > 700000) {
     throw new Error('资料文字太长，请拆成几份。');
   }
   const passages = pages.flatMap(({ page, text }) => passagesFor(page, text));
-  if (!passages.length) throw new Error(kind === 'pdf' ? '没有可提取的文字。扫描件请先做 OCR。' : '文件没有文字。');
-  return { id: crypto.randomUUID(), name: file.name, kind, pageCount, file, passages };
+  if (!passages.length && !(kind === 'pdf' && pageNumbers?.length === 0)) {
+    throw new Error(kind === 'pdf' ? '没有可提取的文字。扫描件请先做 OCR。' : '文件没有文字。');
+  }
+  return { id, name: file.name, kind, pageCount, file, passages };
 }
 
 export async function readSourcePaper(file, from, to) {
@@ -125,4 +128,15 @@ export function relevantBoardPassages(files, { step, goal, earlier = [], hint = 
     picked.push({ id: 'R' + (picked.length + 1), fileId: file.id, name: file.name, ...passage });
   }
   return picked;
+}
+
+export function exerciseExcerpts(material, goal, from, to) {
+  if (!material) return [];
+  const inRange = material.passages.filter(({ page }) => page === null || page >= from && page <= to);
+  const ranked = goal ? relevantBoardPassages([{ ...material, passages: inRange }], { step: goal, goal }) : [];
+  const remaining = inRange.filter(passage => !ranked.some(item => item.page === passage.page && item.text === passage.text));
+  const count = Math.min(remaining.length, 12 - ranked.length);
+  const spread = Array.from({ length: count }, (_, index) =>
+    remaining[Math.round(index * (remaining.length - 1) / Math.max(1, count - 1))]);
+  return [...ranked, ...spread].map(({ page, text }) => ({ page, text: text.slice(0, 750), name: material.name, fileId: material.id }));
 }

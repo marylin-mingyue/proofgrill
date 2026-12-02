@@ -1,4 +1,13 @@
+import { formatProofNotation } from './proof-notation.js';
 import renderMathInElement from '/vendor/katex/contrib/auto-render.mjs';
+
+export function setProofMath(element, text) {
+  text ??= '';
+  if (element.dataset.proofText === text) return;
+  element.dataset.proofText = text;
+  element.textContent = formatProofNotation(text);
+  renderAnswerMath(element);
+}
 
 const delimiters = [
   { left: '$$', right: '$$', display: true },

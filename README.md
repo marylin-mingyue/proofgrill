@@ -1,4 +1,4 @@
-# Paper Lab
+# ProofGrill
 
 <h2 align="center">Teach is Always the Best Way To Learn</h2>
 
@@ -28,6 +28,8 @@ The tutor starts with a short answer and draws the part that helps. Ask why vert
 
 Say **“Grill me on this proof.”** The tutor tests one inference at a time. Finish the meeting to see a five-star review, the reasoning you worked through, and the questions the tutor actually asked.
 
+To practice from a handout, upload it in Blackboard or open Blackboard from its PDF. Choose your own proof goal or ask the tutor to set a problem from the selected pages. Scroll down to keep writing on the same board. The download icon exports the board to PDF. After you end a session, its tutor review goes at the end of that PDF. [How guided proofs work](docs/proof-practice.md)
+
 ![Grill me example with simulated speech. The tutor probes the missing inequality in Myerson’s proof and tests strict monotonicity at a winning threshold.](docs/demos/grill-me.gif)
 
 ![A BFS proof drill ends with animated stars, a reasoning recap, and the tutor's questions](docs/demos/proof-recap.gif)
@@ -45,13 +47,15 @@ Once you complete a proof, the tutor can offer a variation that changes an assum
 The full tutor and iPad workflow use **macOS**, **Node.js 24**, and a **Codex CLI signed in with a ChatGPT account**. The tutor uses that account's Codex access.
 
 ```sh
-git clone https://github.com/marylin-mingyue/paper-lab.git
-cd paper-lab
+git clone https://github.com/marylin-mingyue/proofgrill.git
+cd proofgrill
 npm ci
 npm start
 ```
 
-Open the [local library](http://127.0.0.1:8798/) and upload a PDF or open the whiteboard. If you open the repository from Codex, you can also use the included [`$paper-lab` skill](.agents/skills/paper-lab/SKILL.md).
+If you downloaded a ZIP, unzip it and run `npm ci` and `npm start` from the extracted folder. Both downloads include white noise. The full download also includes the four seasonal jazz playlists.
+
+Open [Blackboard](http://127.0.0.1:8798/voice.html?standalone=1) and choose **Try a sample proof** to follow the demo. You can also start from a PDF in the [library](http://127.0.0.1:8798/) or use the included [`$proofgrill` skill](.agents/skills/proofgrill/SKILL.md). [Follow the sample walkthrough](docs/proof-practice.md#reproduce-the-demo)
 
 <details>
 <summary>Try the reader and whiteboard before connecting a tutor</summary>

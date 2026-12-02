@@ -14,6 +14,7 @@ const trash = 'trash';
 const summaryVersion = 2;
 
 function needsSummary(paper) {
+  if (paper.courseMaterial) return false;
   const { complete, summary, version } = paper.catalog ?? {};
   return !complete || ((!summary?.en || !summary?.zh) && version !== summaryVersion);
 }

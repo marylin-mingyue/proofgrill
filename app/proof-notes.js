@@ -202,16 +202,28 @@ export function requestPaperSync(id) {
 
 function sharedPaper(entry, existing = {}) {
   return { id: entry.id, name: entry.name, title: entry.name.replace(/\.pdf$/i, ''), added: entry.added ?? Date.now(),
-    folderId: '', ...existing, shared: true, syncRequested: false };
+    folderId: entry.folder?.id ?? '', ...existing, ...(entry.folder ? { courseMaterial: true } : {}),
+    shared: true, syncRequested: false };
 }
 
 export async function registerSharedPapers(entries) {
   let changed = false;
+  const folders = new Map(entries.filter(entry => entry.folder).map(entry => [entry.folder.id, entry.folder]));
+  if (folders.size) await writeStore('folders', store => {
+    for (const [id, folder] of folders) {
+      const request = store.get(id);
+      request.onsuccess = () => {
+        if (request.result) return;
+        store.put({ ...folder, color: 'ocean' });
+        changed = true;
+      };
+    }
+  });
   await writeStore('papers', store => {
     for (const entry of entries) {
       const request = store.get(entry.id);
       request.onsuccess = () => {
-        if (request.result?.shared) return;
+        if (request.result?.shared && (!entry.folder || request.result.courseMaterial)) return;
         changed = true;
         store.put(sharedPaper(entry, request.result));
       };

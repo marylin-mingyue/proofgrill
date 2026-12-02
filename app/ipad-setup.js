@@ -32,7 +32,7 @@ async function loadPairing() {
     if (controller.signal.aborted) return;
     if (!response.ok) {
       if (details.busy) {
-        message = ['另一份 Paper Lab 已在运行 iPad 连接。关闭旧预览后重试。', 'Another Paper Lab preview is already serving iPad. Close the older preview and try again.'];
+        message = ['另一份 ProofGrill 已在运行 iPad 连接。关闭旧预览后重试。', 'Another ProofGrill preview is already serving iPad. Close the older preview and try again.'];
       } else {
         message = ['无法启动连接。请确认 Mac 接入 Wi-Fi 后重试。', 'Could not start the connection. Check your Mac’s Wi-Fi and try again.'];
       }

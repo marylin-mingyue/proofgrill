@@ -1,14 +1,17 @@
+import { setProofMath } from './answer-math.js';
 import { ranges } from '/voice-proof.js';
-import { ProofInk } from '/voice-ink.js';
+import { inkVerticalRange, ProofInk } from '/voice-ink.js';
 import { BoardCorrections, captureBoardReview, sameProofRow } from '/board-review.js';
 import { ProofSpeech } from '/voice-speech.js';
 import { TutorSketch } from '/tutor-sketch.js';
 import { installMeetingResults } from '/meeting-results.js';
+import { meetingRecaps } from './meeting-notes.js';
+import { sampleProof } from './sample-proof.js';
 import { askCodex, codexStatus } from '/agent.js';
 import { getProofDocument, listProofNotes, listBoardMaterials, myersonDocument, readPaperInfo, saveProofNote } from '/proof-notes.js';
 import { canSyncPaper, getPaperFile, syncLibrary, syncProofNotes } from '/study-sync.js';
 import { exportProofNote } from '/export-proof-note.js';
-import { readSourcePaper, relevantBoardPassages } from '/board-materials.js';
+import { exerciseExcerpts, readBoardMaterial, readSourcePaper, relevantBoardPassages } from '/board-materials.js';
 import { createMaterialsPanel } from '/materials-panel.js';
 import { installSettings } from '/study-settings.js';
 import { installPenSettings } from '/pen-settings.js';
@@ -19,9 +22,13 @@ const find = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const documentInfo = getProofDocument(params);
 const isMyerson = documentInfo.id === myersonDocument.id;
+const linkedMaterial = documentInfo.id.startsWith('file:');
 const setup = find('practice-setup');
 const rangeInput = find('proof-range');
 const goalInput = find('proof-goal');
+const exerciseMode = find('exercise-mode');
+const exercisePicker = find('exercise-material-file');
+const exerciseSource = find('exercise-source');
 const practice = find('proof-practice');
 const microphone = find('microphone');
 const voiceReply = find('voice-reply');
@@ -31,7 +38,9 @@ const caption = find('proof-caption');
 const captionSource = find('caption-source');
 const recallCaption = find('recall-caption');
 const clearCorrections = find('clear-corrections');
-const corrections = new BoardCorrections(find('tutor-corrections'));
+const boardScroll = find('board-scroll');
+const boardPaper = find('board-paper');
+const corrections = new BoardCorrections(find('tutor-corrections'), boardScroll);
 const sketch = new TutorSketch(find('tutor-sketch'));
 const meetingResults = installMeetingResults(persist);
 const textForm = find('proof-turn');
@@ -56,6 +65,10 @@ let tutorStatus = '';
 let saveStatus = '';
 let paperShared = false;
 let noteSyncTimer;
+let setupMaterial;
+let materialRead = 0;
+let readingMaterial = false;
+let launchingBoard;
 const materialsPanel = createMaterialsPanel(() => session, async (board, files) => {
   const removed = board.materials.some(material => !files.some(file => file.id === material.id));
   if (!await persist(board, files)) throw new Error('Could not save board materials');
@@ -95,7 +108,33 @@ const ink = new ProofInk(find('writing-board'), changed => {
     paintFinish();
     void persist(session);
   }
-});
+}, { viewport: boardScroll });
+let paperUnits = 2;
+let viewportHeight = 0;
+
+function fitBoard() {
+  const height = boardScroll.clientHeight;
+  if (!height) return;
+  const position = viewportHeight ? boardScroll.scrollTop / viewportHeight : 0;
+  boardPaper.style.height = paperUnits * height + 'px';
+  boardPaper.style.setProperty('--board-viewport-height', height + 'px');
+  if (height !== viewportHeight) {
+    viewportHeight = height;
+    boardScroll.scrollTop = position * height;
+  }
+}
+new ResizeObserver(fitBoard).observe(boardScroll);
+boardScroll.addEventListener('scroll', () => {
+  const height = boardScroll.clientHeight;
+  if (!height || !session || practice.hidden) return;
+  if (boardScroll.scrollHeight - boardScroll.scrollTop - height < height * .35) {
+    paperUnits++;
+    fitBoard();
+  }
+  session.scrollPosition = boardScroll.scrollTop / height;
+  ink.repaint();
+  corrections.paint();
+}, { passive: true });
 const penSettings = installPenSettings(find('board-pen-settings'), 'tcs-board-pen', '#28372f', ({ color, size }) => {
   ink.color = color;
   ink.size = size;
@@ -115,6 +154,21 @@ for (const type of ['gesturestart', 'gesturechange', 'touchstart', 'touchmove'])
     if (event.cancelable) event.preventDefault();
     ink.cancelFinger();
   }, { capture: true, passive: false });
+}
+
+let scrollTouchY;
+for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  boardScroll.addEventListener(type, event => {
+    const touches = Array.from(event.touches).filter(touch => touch.touchType !== 'stylus');
+    if (type === 'touchend' || type === 'touchcancel' || touches.length !== 2) {
+      scrollTouchY = undefined;
+      return;
+    }
+    if (event.cancelable) event.preventDefault();
+    const y = (touches[0].clientY + touches[1].clientY) / 2;
+    if (type === 'touchmove' && scrollTouchY !== undefined) boardScroll.scrollTop += scrollTouchY - y;
+    scrollTouchY = y;
+  }, { passive: false });
 }
 
 const speech = new ProofSpeech({
@@ -137,8 +191,8 @@ const speech = new ProofSpeech({
 function hideCaption() {
   clearTimeout(captionTimer);
   caption.hidden = true;
-  find('caption-support').textContent = '';
-  find('caption-text').textContent = '';
+  setProofMath(find('caption-support'), '');
+  setProofMath(find('caption-text'), '');
   paintCitation();
   recallCaption.hidden = !coaching?.lastCaption;
 }
@@ -146,8 +200,8 @@ function hideCaption() {
 function paintReplyCaption(view) {
   clearTimeout(captionTimer);
   caption.classList.toggle('near-top', view.nearTop);
-  find('caption-support').textContent = view.support;
-  find('caption-text').textContent = view.text;
+  setProofMath(find('caption-support'), view.support);
+  setProofMath(find('caption-text'), view.text);
   find('caption-text').parentElement.lang = view.language;
   paintCitation(view.citation);
   find('replay-caption').hidden = !speech.armed || !speech.canSpeak;
@@ -250,9 +304,10 @@ function showCoachReply(reply, state, passages, heardLanguage, snapshot) {
     void persist(session);
   }
   const point = ink.drawing.strokes.at(-1)?.points?.at(-1);
+  const visibleY = (row?.bottom ?? point?.y ?? 0) - ink.scrollOffset() / ink.height;
   const view = state.lastCaption = {
     support, text: answer || question, language: state.lastReplyLanguage,
-    nearTop: !visual && (row ? row.bottom > .62 : sketch.figure.hidden && point?.y > .68),
+    nearTop: !visual && (row ? visibleY > .62 : sketch.figure.hidden && visibleY > .68),
     citation: passages.find(passage => passage.id === reply.citation)
   };
   paintReplyCaption(view);
@@ -324,7 +379,9 @@ function queueReview(state, board, turn, priority = turn.typed || turn.hint) {
   if (priority) {
     state.requested = turn;
     state.pending = null;
-    state.active?.abort();
+    if (turn.hint && board.exercise && state.active && !state.checkingInk) {
+      setTutorStatus(t('检查这一步后给提示', 'Hint after this step is checked'), 'cancel');
+    } else state.active?.abort();
   } else {
     state.pending = turn;
   }
@@ -338,19 +395,48 @@ async function reviewSteps(state, board) {
       const turn = state.requested ?? state.pending;
       if (state.requested) state.requested = null;
       else state.pending = null;
-      const { step, earlier, hint, typed, language, inkOnly } = turn;
+      const { step, earlier, hint, typed, language, inkOnly, deepen } = turn;
       state.checkingInk = inkOnly;
       const controller = state.active = new AbortController();
       const isCurrent = () => state === coaching && !controller.signal.aborted;
-      const receipt = hint ? t('已请求提示', 'Hint requested') : t(typed ? '已送出' : '已听到', typed ? 'Sent ' : 'Heard ') + '“' + step.slice(0, 48) + (step.length > 48 ? '…”' : '”');
+      const receipt = deepen ? t('正在打开变式…', 'Opening the variation…') : hint ? t('已请求提示', 'Hint requested') : t(typed ? '已送出' : '已听到', typed ? 'Sent ' : 'Heard ') + '“' + step.slice(0, 48) + (step.length > 48 ? '…”' : '”');
       if (!inkOnly) setTutorStatus(receipt, 'cancel');
       let presented;
       const waiting = !inkOnly && setTimeout(() => {
-        if (isCurrent() && !presented) setTutorStatus(t('可以继续写', 'Keep writing') + ' · ' + receipt, 'cancel');
+        if (isCurrent() && !presented && !state.requested?.hint) {
+          setTutorStatus(t('可以继续写', 'Keep writing') + ' · ' + receipt, 'cancel');
+        }
       }, 4000);
       try {
         await Promise.all([board.materialsReady, board.sourceReady]);
         if (!isCurrent()) continue;
+        const snapshot = captureBoardReview(ink);
+        if (inkOnly && (!snapshot?.latest || snapshot.strokes === state.reviewedInk)) continue;
+        if (board.exercise) {
+          const mode = deepen ? 'exercise-deepen' : hint ? 'exercise-hint' : 'exercise-turn';
+          turn.requestId ??= crypto.randomUUID();
+          const inkSignature = snapshot && (deepen || board.exercise.variantStarted) ? await proofInkSignature(snapshot.strokes) : '';
+          if (!isCurrent()) continue;
+          const result = await askCodex(mode, {
+            id: board.exercise.id, requestId: turn.requestId, step, language: language || state.heardLanguage || uiLanguage(),
+            drill: state.drill, turn: inkOnly ? 'ink' : typed ? 'typed' : 'spoken', inkSignature,
+            ...(snapshot ? { images: [snapshot.image], lineIds: snapshot.rows.map(row => row.id) } : {})
+          }, controller.signal);
+          if (!isCurrent()) continue;
+          if (mode === 'exercise-turn') state.reviewedInk = snapshot?.strokes;
+          const changed = result.exercise.complete !== board.exercise.complete || result.exercise.variantStarted !== board.exercise.variantStarted ||
+            result.exercise.variantDone !== board.exercise.variantDone;
+          board.exercise = result.exercise;
+          paintExercise();
+          if (changed) void persist(board);
+          if (result.reply && (!state.pending || hint || deepen) &&
+              (!state.requested?.hint || hint || result.kind === 'complete') &&
+              (!result.reply.issueLine || speechStatus !== '正在转写…' && snapshot?.strokes === ink.drawing.strokes)) {
+            showCoachReply(result.reply, state, [], language, snapshot);
+          }
+          setTutorStatus(typed && !result.reply ? '已读，可以继续写' : '');
+          continue;
+        }
         const references = board.sourcePaper ? [...board.materials, board.sourcePaper] : board.materials;
         const passages = relevantBoardPassages(references, { goal: board.goal, step, earlier, hint });
         const memory = await relevantMemory(documentInfo.id, step + ' ' + board.goal);
@@ -360,9 +446,6 @@ async function reviewSteps(state, board) {
           state.context = context;
           state.thread = board.id + ':' + crypto.randomUUID();
         }
-        const snapshot = captureBoardReview(ink);
-        if (inkOnly && (!snapshot?.latest || snapshot.strokes === state.reviewedInk)) continue;
-        state.reviewedInk = snapshot?.strokes;
         const canPresent = reply => isCurrent() && reply && (reply.answer || hint || !state.pending) &&
           (!reply.issueLine || (speechStatus !== '正在转写…' && (!inkOnly || snapshot.strokes === ink.drawing.strokes)));
         const reply = await askCodex('proof', {
@@ -379,6 +462,7 @@ async function reviewSteps(state, board) {
           if (presented) setTutorStatus('已收到导师回复', early.answer ? 'skip' : '');
         });
         if (!isCurrent()) continue;
+        state.reviewedInk = snapshot?.strokes;
         if (presented && reply) presented.complete(reply);
         else if (canPresent(reply)) presented = showCoachReply(reply, state, passages, language, snapshot);
         if (presented && step && reply) rememberExchange(documentInfo.id, 'proof', step, reply.answer || [reply.support, reply.question].join(' ').trim());
@@ -416,21 +500,47 @@ function paintTools() {
   find('tool-hint').hidden = ink.tool !== 'lasso';
   fingerMode.setAttribute('aria-pressed', String(ink.fingerWriting));
   fingerMode.title = t(ink.fingerWriting ? '手指可写' : 'Pencil 优先');
+  boardScroll.dataset.fingerWriting = String(ink.fingerWriting && navigator.maxTouchPoints > 0);
   find('writing-board').dataset.tool = ink.tool;
 }
 
 function paintFinish() {
   find('finish-board').hidden = Boolean(session?.finished);
-  find('export-note').hidden = !session?.finished;
-  find('review-meeting').hidden = !session?.recap;
+  find('review-meeting').hidden = !session?.recaps.length;
+}
+
+function paintExercise() {
+  const exercise = session?.exercise;
+  const language = uiLanguage();
+  const assumptions = find('exercise-assumptions');
+  const variant = find('exercise-variant');
+  if (session) {
+    setProofMath(find('current-goal'), session.selectedGoal ?? exercise?.goal[language] ?? session.goal);
+    find('current-range').textContent = exercise ? t('证明练习', 'Proof exercise')
+      : rangeLabel(session.scope, session.from, session.to);
+  }
+  setProofMath(assumptions, exercise?.setup[language] ?? '');
+  assumptions.hidden = !exercise;
+  setProofMath(variant, exercise?.variant?.[language] ?? '');
+  variant.hidden = !exercise?.variant;
+  exerciseSource.hidden = !exercise?.sources?.length;
+  find('exercise-deepen').hidden = !(exercise?.complete && !exercise.variantStarted);
+}
+
+async function proofInkSignature(strokes) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(strokes)));
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
 }
 
 function noteRecord(item) {
+  const recaps = [...item.recaps];
   return {
     id: item.id, documentId: documentInfo.id, scope: item.scope,
     title: documentInfo.title, goal: item.goal, from: item.from, to: item.to, rangeLabel: rangeLabel(item.scope, item.from, item.to),
     strokes: (item === session && ink.gesture?.before) || item.drawing.strokes,
-    tutor: { circles: item.circles, diagram: item.diagram, ...(item.recap ? { recap: item.recap } : {}) },
+    tutor: { circles: item.circles, diagram: item.diagram, scrollPosition: item.scrollPosition,
+      ...(recaps.length ? { recaps, recap: recaps.at(-1) } : {}),
+      ...(item.exercise ? { exercise: item.exercise, selectedGoal: item.selectedGoal } : {}) },
     finished: item.finished, updated: Date.now()
   };
 }
@@ -495,9 +605,28 @@ function updateSetup() {
   const range = ranges[rangeInput.value];
   const custom = rangeInput.value === 'custom' && !documentInfo.standalone;
   lastPresetGoal = goalInput.value = t(range.goal);
-  find('custom-pages').hidden = !custom;
-  for (const id of ['start-page', 'end-page']) find(id).disabled = !custom;
+  paintSetupControls(custom);
   find('end-page').setCustomValidity('');
+}
+
+function paintSetupControls(custom = rangeInput.value === 'custom' && !documentInfo.standalone) {
+  const teacher = exerciseMode.value === 'teacher';
+  const showPages = custom || Boolean(setupMaterial?.pageCount);
+  find('exercise-goal-field').hidden = teacher;
+  goalInput.required = !teacher;
+  goalInput.disabled = teacher;
+  find('custom-pages').hidden = !showPages;
+  for (const id of ['start-page', 'end-page']) find(id).disabled = !showPages;
+  find('open-practice').textContent = teacher ? t('生成题目', 'Generate problem') : t('打开 Blackboard');
+  find('open-practice').disabled = Boolean(launchingBoard) || readingMaterial;
+  find('open-sample').hidden = !documentInfo.standalone;
+  find('open-sample').disabled = Boolean(launchingBoard) || readingMaterial;
+  find('cancel-exercise').hidden = !launchingBoard;
+}
+
+function setupStatus(message = '') {
+  const element = find('exercise-setup-status');
+  element.textContent = message;
 }
 
 function renderSavedNotes() {
@@ -508,11 +637,12 @@ function renderSavedNotes() {
     const button = document.createElement('button');
     button.className = 'button';
     button.type = 'button';
-    button.textContent = note.goal;
+    const title = document.createElement('span');
+    setProofMath(title, note.tutor?.selectedGoal ?? note.tutor?.exercise?.goal[uiLanguage()] ?? note.goal);
     const label = document.createElement('small');
     label.textContent = rangeLabel(note.scope, note.from, note.to) + ' · ' + t(note.finished ? '已完成' : '草稿') +
       (note.conflictOf ? ' · ' + t('同时编辑的副本') : '');
-    button.append(label);
+    button.append(title, label);
     button.addEventListener('click', async () => {
       await waitForNotes();
       if (practice.hidden) openBoard(savedNotes.get(note.id) ?? note);
@@ -527,8 +657,10 @@ function createSession(input) {
     id: input.id ?? crypto.randomUUID(), scope: input.scope, goal: input.goal,
     from: input.from, to: input.to, rangeLabel: input.rangeLabel,
     drawing: { strokes: input.strokes ?? [], undo: [] }, finished: Boolean(input.finished),
-    circles: input.tutor?.circles ?? [], diagram: input.tutor?.diagram ?? null, recap: input.tutor?.recap ?? null,
-    persisted: Boolean(input.id), materials: [], materialsKey: '', materialsBusy: false
+    circles: input.tutor?.circles ?? [], diagram: input.tutor?.diagram ?? null, recaps: meetingRecaps(input.tutor),
+    scrollPosition: Number.isFinite(input.tutor?.scrollPosition) ? Math.max(0, input.tutor.scrollPosition) : 0,
+    exercise: input.tutor?.exercise ?? input.exercise ?? null, selectedGoal: input.tutor?.selectedGoal ?? input.selectedGoal,
+    persisted: Boolean(input.id), materials: input.materials ?? [], materialsKey: '', materialsBusy: false
   };
 }
 
@@ -556,19 +688,23 @@ function openBoard(input) {
     if (session === board) materialsPanel.paint();
   }) : Promise.resolve();
   everListened = false;
-  find('current-goal').textContent = session.goal;
-  find('current-range').textContent = rangeLabel(session.scope, session.from, session.to);
   find('practice-source').href = readingUrl(session.from);
   find('practice-source').setAttribute('aria-label', t(documentInfo.standalone ? '返回上传页' : '返回阅读'));
   find('setup-view').hidden = true;
   practice.hidden = false;
   document.body.classList.add('is-writing');
+  let bottom = 0;
+  for (const stroke of session.drawing.strokes) bottom = Math.max(bottom, inkVerticalRange(stroke).bottom);
+  paperUnits = Math.max(2, Math.ceil(Math.max(bottom, session.scrollPosition) + 1.1));
+  fitBoard();
+  boardScroll.scrollTop = session.scrollPosition * viewportHeight;
   ink.load(session.drawing);
   corrections.restore(session.circles, session.drawing.strokes);
   clearCorrections.hidden = !corrections.rows.length;
   if (session.diagram) sketch.restore(session.diagram);
   paintTools();
   paintFinish();
+  paintExercise();
   materialsPanel.paint();
   closeText();
   microphone.disabled = !speech.available;
@@ -577,27 +713,80 @@ function openBoard(input) {
   paintMicrophone(false);
   setSaveStatus(session.persisted ? paperShared && input.syncRevision && !input.syncPending ? '已同步到 Mac' : '已随文献保存' : '');
   if (tutorReady === false) modelReady();
+  if (board.exercise && board.persisted) {
+    void askCodex('exercise-status', { id: board.exercise.id }).then(result => {
+      if (session !== board) return;
+      board.exercise = result;
+      paintExercise();
+    }).catch(() => {});
+  }
   find('current-goal').focus({ preventScroll: true });
 }
 
-async function start() {
+async function start({ sample = false } = {}) {
+  if (launchingBoard || readingMaterial) return;
   const scope = rangeInput.value;
-  const goal = goalInput.value.trim();
-  if (!goal) {
+  const teacher = exerciseMode.value === 'teacher';
+  const goal = teacher ? '' : goalInput.value.trim();
+  if (!sample && !teacher && !goal) {
     goalInput.focus();
     return;
   }
-  const from = documentInfo.standalone ? 1 : scope === 'custom' ? find('start-page').valueAsNumber : ranges[scope].from;
-  const to = documentInfo.standalone ? 1 : scope === 'custom' ? find('end-page').valueAsNumber : ranges[scope].to;
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > documentInfo.pages || from > to) {
+  const paged = !sample && setupMaterial?.pageCount;
+  const custom = !sample && (Boolean(paged) || !documentInfo.standalone && scope === 'custom');
+  const from = custom ? find('start-page').valueAsNumber : documentInfo.standalone ? 1 : ranges[scope].from;
+  const to = custom ? find('end-page').valueAsNumber : documentInfo.standalone ? 1 : ranges[scope].to;
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > (paged || documentInfo.pages) || from > to) {
     find('end-page').setCustomValidity(t('结束页要在起始页之后或与起始页相同。'));
     find('end-page').reportValidity();
     return;
   }
-  await waitForNotes();
-  const saved = [...savedNotes.values()].find(note => !note.conflictOf && note.scope === scope &&
-    note.goal === goal && note.from === from && note.to === to);
-  openBoard(saved ?? { scope, goal, from, to, rangeLabel: rangeLabel(scope, from, to) });
+  const attached = setupMaterial;
+  const linked = linkedMaterial;
+  const controller = launchingBoard = new AbortController();
+  paintSetupControls();
+  setupStatus('');
+  try {
+    await waitForNotes();
+    controller.signal.throwIfAborted();
+    if (sample) {
+      const response = await fetch(sampleProof.url, { signal: controller.signal });
+      if (!response.ok) throw new Error(t('无法读取示例材料。', 'Could not load the sample handout.'));
+      const file = new File([await response.text()], sampleProof.name, { type: 'text/plain' });
+      const material = await readBoardMaterial(file, { id: sampleProof.id });
+      const exercise = await askCodex('exercise-start', { sample: sampleProof.id }, controller.signal);
+      controller.signal.throwIfAborted();
+      openBoard({ scope, goal: exercise.goal[uiLanguage()], from: 1, to: 1, exercise, materials: [material] });
+      await persist(session, [material]);
+      return;
+    }
+    const saved = goal && !attached && [...savedNotes.values()].find(note => !note.conflictOf && note.scope === scope &&
+      note.goal === goal && note.from === from && note.to === to);
+    if (saved && (saved.tutor?.exercise || !linked || tutorReady === false)) return openBoard(saved);
+    if (!teacher && !attached && (!linked || tutorReady === false)) return openBoard({ scope, goal, from, to });
+    if (!attached && !linked) {
+      setupStatus(t('先上传一份课件，导师会用它来出题。', 'Upload a handout first so the tutor can set a problem from it.'));
+      return;
+    }
+    setupStatus(t('正在从所选材料准备证明题…', 'Preparing a proof exercise from the selected material…'));
+    const file = linked && !attached ? await getPaperFile(documentInfo.id) : null;
+    const material = attached?.pageCount ? await readBoardMaterial(attached.file, {
+      id: attached.id, signal: controller.signal, pageNumbers: Array.from({ length: to - from + 1 }, (_, index) => from + index)
+    }) : attached ?? (file && await readSourcePaper(file, from, to));
+    controller.signal.throwIfAborted();
+    const exercise = await askCodex('exercise-start', { goal, excerpts: exerciseExcerpts(material, goal, from, to) }, controller.signal);
+    controller.signal.throwIfAborted();
+    if (!exercise?.id) throw new Error('导师没有返回可用的练习。');
+    setupStatus('');
+    openBoard({ scope, goal: goal || exercise.goal[uiLanguage()], selectedGoal: goal || undefined, from, to, exercise,
+      ...(attached ? { materials: [material] } : {}) });
+    await persist(session, attached ? [material] : undefined);
+  } catch (error) {
+    setupStatus(controller.signal.aborted ? '' : t(error.message));
+  } finally {
+    launchingBoard = undefined;
+    paintSetupControls();
+  }
 }
 
 function closeText() {
@@ -641,6 +830,48 @@ async function waitForNotes() {
 setup.addEventListener('submit', event => {
   event.preventDefault();
   void start();
+});
+exerciseMode.addEventListener('change', () => {
+  setupStatus('');
+  paintSetupControls();
+});
+find('attach-exercise').hidden = linkedMaterial;
+find('attach-exercise').addEventListener('click', () => exercisePicker.click());
+find('cancel-exercise').addEventListener('click', () => launchingBoard?.abort());
+find('open-sample').addEventListener('click', () => void start({ sample: true }));
+exercisePicker.addEventListener('change', async () => {
+  const file = exercisePicker.files[0];
+  exercisePicker.value = '';
+  if (!file || launchingBoard) return;
+  const revision = ++materialRead;
+  setupMaterial = null;
+  readingMaterial = true;
+  find('exercise-material-name').textContent = '';
+  find('open-practice').disabled = true;
+  setupStatus(t('正在读取练习材料…', 'Reading the practice material…'));
+  try {
+    const material = await readBoardMaterial(file, { pageNumbers: [] });
+    if (revision !== materialRead) return;
+    setupMaterial = material;
+    find('exercise-material-name').textContent = material.name;
+    if (material.pageCount) {
+      const pages = Math.min(200, material.pageCount);
+      find('start-page').value = 1;
+      find('end-page').value = pages;
+      for (const id of ['start-page', 'end-page']) {
+        find(id).max = pages;
+        find(id).setCustomValidity('');
+      }
+    }
+    setupStatus('');
+  } catch (error) {
+    if (revision === materialRead) setupStatus(t(error.message));
+  } finally {
+    if (revision === materialRead) {
+      readingMaterial = false;
+      paintSetupControls();
+    }
+  }
 });
 rangeInput.addEventListener('change', updateSetup);
 find('change-range').addEventListener('click', () => {
@@ -737,10 +968,24 @@ find('hint-board').addEventListener('click', () => {
   const language = text ? '' : coaching.heardLanguage || uiLanguage();
   followProof(text || genericHints[language.startsWith('zh') ? 1 : 0], { typed: true, hint: true, language });
 });
+find('exercise-deepen').addEventListener('click', () => {
+  if (!modelReady() || !session?.exercise?.complete || session.exercise.variantStarted) return;
+  queueReview(coaching, session, { deepen: true, typed: true, step: '', earlier: [], language: uiLanguage() });
+});
+exerciseSource.addEventListener('click', async () => {
+  const board = session;
+  const source = board?.exercise?.sources[0];
+  if (!source) return;
+  await Promise.all([board.materialsReady, board.sourceReady]);
+  if (session !== board) return;
+  const material = [board.sourcePaper, ...board.materials].find(item => item?.id === source.fileId);
+  const passage = material?.passages.find(item => item.page === source.page);
+  if (passage) materialsPanel.cite({ ...source, text: passage.text });
+});
 find('finish-board').addEventListener('click', () => {
   const board = session;
   const { dialogue, questions } = coaching;
-  const image = captureBoardReview(ink)?.image;
+  const image = captureBoardReview(ink, { recent: true })?.image;
   speech.stop('');
   resetTutor(true);
   closeText();
@@ -753,12 +998,22 @@ find('review-meeting').addEventListener('click', () => meetingResults.show(sessi
 const exportButton = find('export-note');
 exportButton.addEventListener('click', async () => {
   const board = session;
+  const { width, height } = ink;
+  const note = noteRecord(board);
+  const recaps = meetingRecaps(note.tutor);
+  const waiting = '导师回顾完成后将导出 PDF…';
   exportButton.disabled = true;
+  if (meetingResults.pending(recaps)) setTutorStatus(waiting);
   try {
-    await exportProofNote(noteRecord(board), ink.width, ink.height);
+    const goal = board.selectedGoal ?? board.exercise?.goal[uiLanguage()] ?? board.goal;
+    if (documentInfo.standalone) note.title = board.exercise?.sources[0]?.name?.replace(/\.(?:pdf|txt|md|markdown)$/i, '') || 'Blackboard';
+    if (board.exercise) note.rangeLabel = t('证明练习', 'Proof exercise');
+    await meetingResults.waitForReviews(recaps);
+    await exportProofNote({ ...note, goal }, width, height);
   } catch {
     if (session === board) setTutorStatus(t('未能导出 PDF，请重试。', 'Could not export PDF. Try again.'));
   } finally {
+    if (session === board && tutorStatus === waiting) setTutorStatus('');
     exportButton.disabled = false;
   }
 });
@@ -790,7 +1045,8 @@ window.addEventListener('study-language', () => {
   find('setup-source').textContent = t(documentInfo.standalone ? '← 返回上传' : '← 返回阅读');
   find('setup-document').textContent = documentInfo.standalone ? '' : t(documentInfo.title);
   find('practice-source').setAttribute('aria-label', t(documentInfo.standalone ? '返回上传页' : '返回阅读'));
-  if (session) find('current-range').textContent = rangeLabel(session.scope, session.from, session.to);
+  paintExercise();
+  paintSetupControls();
   paintMicrophone(speech.armed);
   paintTools();
   paintCitation(currentCitation);

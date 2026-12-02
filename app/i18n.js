@@ -3,9 +3,8 @@ let language = 'zh';
 try { if (localStorage.getItem(storageKey) === 'en') language = 'en'; } catch {}
 
 const english = new Map(`
-论文实验台 · PDF 阅读|Paper Lab · PDF reader
-论文实验台|Paper Lab
-打开白板|Open whiteboard
+ProofGrill · PDF 阅读|ProofGrill · PDF reader
+打开 Blackboard|Open Blackboard
 连接 iPad|Connect iPad
 用 iPad 相机扫码，然后点「连接」。两台设备需在同一个 Wi-Fi。|Scan with the iPad Camera, then tap Connect. Use the same Wi-Fi on both devices.
 iPad 配对二维码|iPad pairing QR code
@@ -22,7 +21,6 @@ iPad 配对二维码|iPad pairing QR code
 返回文献库|Back to library
 背景音乐|Background audio
 返回上传页|Back to library
-打开论文白板|Open paper whiteboard
 同步这篇论文|Sync this paper
 这篇论文已同步到 Mac|This paper is synced to the Mac
 论文在此设备，等待同步到 Mac|Paper saved here, waiting to sync to the Mac
@@ -70,9 +68,18 @@ PDF 正文|PDF page
 记下的问号|Saved questions
 收起问号列表|Close saved questions
 这里的问号都已移除。|There are no saved questions here.
-口述证明 · 论文实验台|Proof whiteboard · Paper Lab
 ← 回原文|← Back to paper
-口述证明|Proof whiteboard
+练习方式|Practice mode
+自选证明目标|Choose my proof goal
+请导师出题|Get a problem from the tutor
+上传练习材料|Upload practice material
+题目出处|Problem source
+再想一步|Try a variation
+这些页没有可用于出题的文字。请选择有文字的页。|These pages do not have usable text. Select pages with readable text.
+材料还不足以支持一道能核对的证明题。请选择其他页或调整目标。|These excerpts do not support a verifiable exercise. Change the page range or the goal.
+这道题未通过材料与证明检查。请选择其他页或调整目标。|This problem could not be verified from the material. Change the page range or the goal.
+另一台设备刚刚更新了这道题，请再试一次。|Another device updated this exercise. Try again.
+导师没有返回可用的练习。|The tutor could not prepare a usable exercise.
 结束会话|End meeting
 查看会话结算|View meeting results
 本次练习完成|Practice complete
@@ -87,7 +94,6 @@ PDF 正文|PDF page
 证明目标|Proof goal
 写下这次要证明什么|What do you want to prove?
 这篇文献的笔记|Notes for this paper
-口述证明白板|Proof whiteboard
 返回阅读|Back to reading
 返回设置|Back to setup
 白板工具|Whiteboard tools
@@ -115,6 +121,12 @@ Pencil 优先|Pencil only
 完成证明|Finish proof
 导出 PDF|Export PDF
 用 Apple Pencil、触摸或鼠标书写|Write with Apple Pencil, touch, or mouse
+可滚动的白板|Scrollable Blackboard
+选择会话回顾|Choose a session review
+试做示例|Try a sample proof
+导师回顾|Tutor review
+查看导师回顾|View tutor reviews
+导师回顾完成后将导出 PDF…|The PDF will export after the tutor review…
 在这里写下你的第一步|Write your first step here
 圈出笔迹，再拖动|Circle ink, then drag
 重画|Replay drawing
@@ -206,7 +218,7 @@ Mac 转写中断。点「继续对话」重试，或打字。|Transcription stop
 白板|Whiteboard
 请打开白板并重新配对。|Open the whiteboard and pair with your Mac again.
 不支持此请求方法。|This request method is unsupported.
-请从论文实验台页面发起请求。|Send your request from Paper Lab.
+请从 ProofGrill 页面发起请求。|Send your request from ProofGrill.
 需要使用 JSON 提交问题。|Submit your question as JSON.
 材料过长。|The material is too long.
 无法读取请求。|The request could not be read.

@@ -1,0 +1,7 @@
+Independent Set and Vertex Cover
+
+Let G = (V, E) be a finite, simple, undirected graph. An independent set contains no pair of adjacent vertices. A vertex cover contains at least one endpoint of every edge.
+
+Let n = |V| and let k be an integer between 0 and n. Prove the complement equivalence for an arbitrary set of vertices. Use it to reduce the decision problem asking for an independent set of size at least k to the decision problem asking for a vertex cover of size at most a given threshold.
+
+For the optional variation, a factor-2 approximation for maximum independent set may return any independent set whose size is at least half the maximum. When the minimum vertex cover is nonempty, the cover ratio is the proposed cover's size divided by the minimum cover size.

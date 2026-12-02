@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-
+import availableMusic from '/available-music.js';
 import { playlists } from './study-music-tracks.js';
 
 const music = {
@@ -9,6 +9,12 @@ const music = {
   winter: { zh: '冬 · 圣诞爵士', en: 'Winter · Christmas jazz', tracks: playlists.winter },
   white: { zh: '白噪音', en: 'White noise', tracks: [] }
 };
+const available = new Set(availableMusic);
+for (const [id, option] of Object.entries(music)) {
+  if (id === 'white') continue;
+  option.tracks = option.tracks.filter(track => available.has(track.id));
+  if (!option.tracks.length) delete music[id];
+}
 
 function whiteNoise(context) {
   const buffer = context.createBuffer(1, 3 * context.sampleRate, context.sampleRate);
@@ -40,7 +46,7 @@ export function installStudyMusic() {
   const next = find('music-next');
   const songPicker = find('music-song');
   const player = find('music-player');
-  let choice = 'spring';
+  let choice = Object.hasOwn(music, 'spring') ? 'spring' : 'white';
   let loudness = .34;
   try {
     const preference = JSON.parse(localStorage.getItem('tcs-study-music'));

@@ -40,26 +40,25 @@ async function mathImage(mathml, color) {
   return { image, top, width, height };
 }
 
+export async function exportMathImage(formula, color) {
+  try {
+    const container = document.createElement('span');
+    container.innerHTML = katex.renderToString(formula, {
+      output: 'mathml', trust: false, maxExpand: 100, maxSize: 4
+    });
+    const mathml = container.querySelector('math');
+    if (!mathml) return null;
+    await loadMathRenderer();
+    return await mathImage(mathml.outerHTML, color);
+  } catch {
+    return null;
+  }
+}
+
 export async function paintBoardDiagram(context, diagram, width, height) {
   const formulas = diagram.steps.filter(mark => mark.kind === 'math');
-  const images = new Map();
-  if (formulas.length) {
-    const mathml = formulas.map(mark => {
-      try {
-        const container = document.createElement('span');
-        container.innerHTML = katex.renderToString(mark.text, {
-          output: 'mathml', trust: false, maxExpand: 100, maxSize: 4
-        });
-        return container.querySelector('math')?.outerHTML;
-      } catch {
-        return null;
-      }
-    });
-    if (mathml.some(Boolean)) await loadMathRenderer();
-    await Promise.all(formulas.map(async (mark, index) => {
-      if (mathml[index]) images.set(mark, await mathImage(mathml[index], palette[mark.color]));
-    }));
-  }
+  const images = new Map(await Promise.all(formulas.map(async mark => [mark, await exportMathImage(mark.text, palette[mark.color])])));
+  const font = getComputedStyle(document.documentElement).getPropertyValue('--reading').trim();
 
   for (const mark of diagram.steps) {
     if (mark.kind !== 'label' && mark.kind !== 'math') {
@@ -76,7 +75,7 @@ export async function paintBoardDiagram(context, diagram, width, height) {
       continue;
     }
     context.fillStyle = palette[mark.color];
-    context.font = '650 ' + Math.max(12, Math.min(width * .032, 17)) + 'px system-ui, sans-serif';
+    context.font = '650 ' + Math.max(12, Math.min(width * .032, 17)) + 'px ' + font;
     context.fillText(mark.text, x, y, available);
   }
 }

@@ -24,7 +24,7 @@ function loadPdf(pdf, input) {
   });
 }
 
-async function pageText(page) {
+export async function pageText(page) {
   const { items } = await page.getTextContent();
   return items.filter(item => typeof item.str === 'string')
     .map(item => item.str + (item.hasEOL ? '\n' : ' ')).join('').trim();
@@ -110,16 +110,18 @@ export async function readPaperFrontMatter(file) {
   finally { await task.destroy().catch(() => {}); }
 }
 
-export async function extractPdfText(file, pageLimit, pageNumbers) {
+export async function extractPdfText(file, pageLimit, pageNumbers, signal) {
   const pdf = await getLibrary();
   const task = loadPdf(pdf, { data: new Uint8Array(await file.arrayBuffer()) });
   try {
     const document = await task.promise;
+    signal?.throwIfAborted();
     if (!pageNumbers && document.numPages > pageLimit) throw new Error('PDF 最多支持 ' + pageLimit + ' 页。');
     const numbers = pageNumbers?.filter(number => number >= 1 && number <= document.numPages) ??
       Array.from({ length: document.numPages }, (_, index) => index + 1);
     const pages = [];
     for (const number of numbers) {
+      signal?.throwIfAborted();
       const page = await document.getPage(number);
       pages.push({ page: number, text: await pageText(page) });
       page.cleanup();

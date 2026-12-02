@@ -128,9 +128,10 @@ function pairPage(message, destination, english) {
   return `<!doctype html>
 <html lang="${copy('zh-CN', 'en')}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${copy('连接 Mac · 论文实验台', 'Connect Mac · Paper Lab')}</title>
+<title>${copy('连接 Mac · ProofGrill', 'Connect Mac · ProofGrill')}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:24px;min-height:100vh;display:grid;place-items:center;background:#f5f4ee;color:#263c31;font:16px/1.6 system-ui}
+html:lang(zh) body{font-family:"Songti SC",SimSun,"Noto Serif CJK SC",serif}
 main{width:min(100%,390px);background:#fffef9;border:1px solid #dce4d8;border-radius:16px;padding:28px}
 h1{font-size:26px;line-height:1.3;margin:0 0 12px}p{margin:0 0 20px}label,input,button{display:block;width:100%}
 input,button{font:inherit;padding:10px 12px;border-radius:8px;min-height:44px}

@@ -1,5 +1,7 @@
+import { setProofMath } from './answer-math.js';
 import { askCodex } from './agent.js';
 import { t, uiLanguage } from './i18n.js';
+import { meetingLabel, meetingRating, meetingStatus } from './meeting-notes.js';
 
 export function installMeetingResults(save) {
   const find = id => document.getElementById(id);
@@ -10,12 +12,10 @@ export function installMeetingResults(save) {
   const outline = find('meeting-outline');
   const questions = find('meeting-questions');
   const retry = find('meeting-retry');
+  const picker = find('meeting-review-select');
   const work = new WeakMap();
-  const feedback = [
-    ['', ''], ['继续加油', 'Keep going'], ['开了个好头', 'Good start'],
-    ['不错', 'Not bad'], ['很好', 'Good'], ['做得漂亮', 'Well done']
-  ];
   let shown;
+  let selected;
 
   for (let index = 0; index < 5; index++) {
     const star = find('meeting-star-template').content.firstElementChild.cloneNode(true);
@@ -26,7 +26,7 @@ export function installMeetingResults(save) {
   function fillList(list, entries) {
     list.replaceChildren(...entries.map(text => {
       const item = document.createElement('li');
-      item.textContent = text;
+      setProofMath(item, text);
       return item;
     }));
     list.hidden = !entries.length;
@@ -34,67 +34,79 @@ export function installMeetingResults(save) {
 
   function paint(reveal = false) {
     if (!shown) return;
-    const { recap, goal } = shown;
+    const { goal } = shown;
+    const recap = selected;
     const score = recap.review?.score ?? 0;
-    const pending = Boolean(work.get(shown)?.controller);
-    find('meeting-goal').textContent = goal;
+    const pending = Boolean(work.get(recap)?.promise);
+    picker.hidden = shown.recaps.length < 2;
+    if (!picker.hidden) {
+      picker.replaceChildren(...shown.recaps.map((item, index) => new Option(meetingLabel(item, index), String(index))));
+      picker.value = String(shown.recaps.indexOf(recap));
+    }
+    setProofMath(find('meeting-goal'), shown.selectedGoal ?? shown.exercise?.goal[uiLanguage()] ?? goal);
     stars.classList.remove('is-revealing');
     for (const [index, star] of [...stars.children].entries()) star.toggleAttribute('data-earned', index < score);
     if (score && reveal) {
       void stars.offsetWidth;
       stars.classList.add('is-revealing');
     }
-    rating.textContent = score ? score + ' / 5 · ' + t(...feedback[score]) : '';
+    rating.textContent = meetingRating(recap);
     rating.hidden = !score;
-    status.textContent = pending ? t('导师正在回顾这次练习…', 'Your tutor is reviewing this meeting…') :
-      recap.empty || recap.review?.score === 0 ? t('这次还没有足够的推理可评星。', 'There’s not enough reasoning to rate this meeting.') :
-      !recap.review ? t('暂时无法评星。导师的问题已保留。', 'Could not rate this meeting. The tutor’s questions were saved.') : '';
+    status.textContent = pending ? t('导师正在回顾这次练习…', 'Your tutor is reviewing this meeting…') : meetingStatus(recap);
     status.hidden = !status.textContent;
     fillList(outline, recap.review?.[uiLanguage()] ?? []);
     find('meeting-summary').hidden = outline.hidden;
-    fillList(questions, recap.questions);
+    fillList(questions, recap.questions ?? []);
     find('meeting-no-questions').hidden = !questions.hidden;
-    retry.hidden = pending || !work.has(shown) || Boolean(recap.review) || recap.empty;
+    retry.hidden = pending || !work.has(recap) || Boolean(recap.review) || recap.empty;
   }
 
   function show(board) {
+    if (!board?.recaps.length) return;
     shown = board;
-    paint();
+    selected = board.recaps.at(-1);
+    paint(true);
     if (!dialog.open) dialog.showModal();
   }
 
-  async function grade(board) {
-    const current = work.get(board);
-    if (!current || current.controller) return;
-    const controller = current.controller = new AbortController();
-    if (shown === board) paint();
-    try {
-      const review = await askCodex('recap', current.source, controller.signal);
-      if (work.get(board) !== current) return;
-      board.recap.review = review;
-      work.delete(board);
-      void save(board);
-    } catch {
-      if (work.get(board) !== current) return;
-      current.controller = null;
-    }
-    if (shown === board) paint(true);
+  function grade(board, recap) {
+    const current = work.get(recap);
+    if (!current || current.promise) return;
+    current.promise = (async () => {
+      try {
+        recap.review = await askCodex('recap', current.source, AbortSignal.timeout(42000));
+        await save(board);
+        work.delete(recap);
+      } catch {
+        // Keep the attempt available for a retry while this board is open.
+      } finally {
+        current.promise = null;
+        if (shown === board && selected === recap) paint(true);
+      }
+    })();
+    if (shown === board && selected === recap) paint();
   }
 
-  retry.addEventListener('click', () => { if (shown) void grade(shown); });
-  dialog.addEventListener('close', () => { if (!dialog.open) shown = null; });
+  retry.addEventListener('click', () => { if (shown) grade(shown, selected); });
+  picker.addEventListener('change', () => {
+    selected = shown.recaps[Number(picker.value)];
+    paint();
+  });
+  dialog.addEventListener('close', () => { if (!dialog.open) shown = selected = null; });
   window.addEventListener('study-language', () => { if (dialog.open) paint(); });
 
   return {
     show,
+    pending(recaps) { return recaps.some(recap => work.get(recap)?.promise); },
+    waitForReviews(recaps) { return Promise.all(recaps.map(recap => work.get(recap)?.promise)); },
     finish(board, { dialogue, questions: asked, image }) {
-      work.get(board)?.controller?.abort();
       const empty = !image && !dialogue.some(turn => turn.role === 'student');
-      board.recap = { empty, questions: [...asked], review: null };
-      if (empty) work.delete(board);
-      else work.set(board, { source: { goal: board.goal, dialogue, ...(image ? { images: [image] } : {}) } });
-      if (!empty) void grade(board);
-      show(board);
+      const recap = { endedAt: Date.now(), empty, questions: [...asked], review: null };
+      board.recaps.push(recap);
+      if (!empty) {
+        work.set(recap, { source: { goal: board.goal, dialogue, ...(image ? { images: [image] } : {}) } });
+        grade(board, recap);
+      }
     }
   };
 }

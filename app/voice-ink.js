@@ -25,7 +25,7 @@ function inPolygon(point, path) {
 }
 
 function bounds(strokes) {
-  const box = { left: 1, right: 0, top: 1, bottom: 0 };
+  const box = { left: 1, right: 0, top: Infinity, bottom: 0 };
   for (const stroke of strokes) {
     for (const point of stroke.points) {
       box.left = Math.min(box.left, point.x);
@@ -62,13 +62,37 @@ export function paintInk(context, strokes, width, height) {
   }
 }
 
+const strokeRanges = new WeakMap();
+
+export function inkVerticalRange(stroke) {
+  const cached = strokeRanges.get(stroke);
+  if (cached?.length === stroke.points.length) return cached;
+  let top = Infinity;
+  let bottom = 0;
+  for (const point of stroke.points) {
+    top = Math.min(top, point.y);
+    bottom = Math.max(bottom, point.y);
+  }
+  const range = { top, bottom, length: stroke.points.length };
+  strokeRanges.set(stroke, range);
+  return range;
+}
+
+export function inkInRange(strokes, top, bottom) {
+  return strokes.filter(stroke => {
+    const range = inkVerticalRange(stroke);
+    return range.bottom >= top && range.top <= bottom;
+  });
+}
+
 export class ProofInk {
-  constructor(canvas, onChange, { target = canvas, accept = () => true } = {}) {
+  constructor(canvas, onChange, { target = canvas, accept = () => true, viewport } = {}) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
     this.onChange = onChange;
     this.target = target;
     this.accept = accept;
+    this.viewport = viewport;
     this.tool = 'pen';
     this.color = penColor;
     this.size = defaultPenSize;
@@ -122,10 +146,25 @@ export class ProofInk {
   point(event, rect) {
     return {
       x: clamp((event.clientX - rect.left) / rect.width, 0, 1),
-      y: clamp((event.clientY - rect.top) / rect.height, 0, 1),
+      y: clamp((event.clientY - rect.top + this.scrollOffset()) / rect.height, 0, this.paperExtent()),
       pressure: (event.pointerType === 'pen' || this.gesture?.kind === 'pen') && event.pressure > 0
         ? clamp(event.pressure, 0, 1) : .5
     };
+  }
+
+  scrollOffset() {
+    return this.viewport?.scrollTop ?? 0;
+  }
+
+  paperExtent() {
+    return this.viewport && this.height ? Math.max(1, this.viewport.scrollHeight / this.height) : 1;
+  }
+
+  paintSegment(from, to, stroke) {
+    this.context.save();
+    this.context.translate(0, -this.scrollOffset());
+    drawSegment(this.context, from, to, this.width, this.height, stroke.color, stroke.size);
+    this.context.restore();
   }
 
   handleStylus(event, type) {
@@ -174,7 +213,7 @@ export class ProofInk {
     if (gesture.mode === 'pen') {
       gesture.stroke = { color: this.color, size: this.size, time: performance.now(), points: [point] };
       this.drawing.strokes = [...before, gesture.stroke];
-      drawSegment(this.context, point, point, this.width, this.height, gesture.stroke.color, gesture.stroke.size);
+      this.paintSegment(point, point, gesture.stroke);
       this.onChange();
     } else if (gesture.mode === 'eraser') {
       this.erase(point, point);
@@ -212,7 +251,7 @@ export class ProofInk {
           pressure: previous.pressure + (point.pressure - previous.pressure) * fraction
         };
         gesture.stroke.points.push(to);
-        drawSegment(this.context, from, to, this.width, this.height, gesture.stroke.color, gesture.stroke.size);
+        this.paintSegment(from, to, gesture.stroke);
         from = to;
       }
     } else if (gesture.mode === 'eraser') {
@@ -220,7 +259,7 @@ export class ProofInk {
     } else if (gesture.mode === 'move') {
       const { box, origin } = gesture;
       const dx = clamp(point.x - origin.x, -box.left, 1 - box.right);
-      const dy = clamp(point.y - origin.y, -box.top, 1 - box.bottom);
+      const dy = clamp(point.y - origin.y, -box.top, this.paperExtent() - box.bottom);
       const indices = new Set(this.selection);
       this.drawing.strokes = !dx && !dy ? gesture.before : gesture.before.map((stroke, index) => indices.has(index)
         ? { ...stroke, points: stroke.points.map(p => ({ ...p, x: p.x + dx, y: p.y + dy })) } : stroke);
@@ -307,8 +346,11 @@ export class ProofInk {
     if (!this.width || !this.height) return;
     const { context, width, height } = this;
     context.clearRect(0, 0, width, height);
-    paintInk(context, this.drawing.strokes, width, height);
     context.save();
+    const offset = this.scrollOffset();
+    context.translate(0, -offset);
+    const strokes = this.viewport ? inkInRange(this.drawing.strokes, (offset - 12) / height, (offset + height + 12) / height) : this.drawing.strokes;
+    paintInk(context, strokes, width, height);
     context.strokeStyle = '#527b64';
     context.setLineDash([4, 4]);
     if (this.gesture?.path?.length > 1) {

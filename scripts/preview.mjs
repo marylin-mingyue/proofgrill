@@ -16,9 +16,12 @@ const ipadDefault = 8943;
 const port = Number(options.find(option => !option.startsWith('--')) || (ipadMode ? ipadDefault : localDefault));
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Choose a valid port.');
 const tutor = ipadMode || options.includes('--codex') ? createCodexTutor(process.env.CODEX_TUTOR_BIN) : null;
-const studySync = tutor ? (await import('./study-sync.mjs')).createStudySync(
-  resolve(process.env.PAPER_LAB_SYNC_DIR || resolve(import.meta.dirname, '../.study-sync'))
-) : null;
+const dataDirectory = resolve(process.env.PAPER_LAB_SYNC_DIR || resolve(import.meta.dirname, '../.study-sync'));
+const studySync = tutor ? (await import('./study-sync.mjs')).createStudySync(dataDirectory, {
+  directory: process.env.PAPER_LAB_COURSE_DIR, name: process.env.PAPER_LAB_COURSE_NAME
+}) : null;
+const exerciseCoach = tutor ? (await import('./exercise-coach.mjs')).createExerciseCoach(tutor, dataDirectory) : null;
+const exerciseModes = new Set(['exercise-start', 'exercise-status', 'exercise-turn', 'exercise-hint', 'exercise-deepen']);
 const transcribe = tutor && process.platform === 'darwin' ? await prepareMacSpeech() : null;
 const canConnectIpad = Boolean(tutor) && process.platform === 'darwin';
 const localPort = ipadMode ? localDefault : port;
@@ -73,7 +76,7 @@ async function serveIpadSetup(req, res, url) {
 async function serveTutor(req, res, origin) {
   if (req.method === 'GET') return sendJSON(res, 200, { available: Boolean(tutor), transcription: Boolean(transcribe) });
   if (req.method !== 'POST') return sendJSON(res, 405, { error: '不支持此请求方法。' });
-  if (req.headers.origin !== origin) return sendJSON(res, 403, { error: '请从论文实验台页面发起请求。' });
+  if (req.headers.origin !== origin) return sendJSON(res, 403, { error: '请从 ProofGrill 页面发起请求。' });
   if (!tutor) return sendJSON(res, 503, { error: 'Codex 导师尚未连接到这台 Mac。' });
   if (req.headers['content-type'] !== 'application/json') return sendJSON(res, 415, { error: '需要使用 JSON 提交问题。' });
 
@@ -92,8 +95,9 @@ async function serveTutor(req, res, origin) {
   } catch {
     return sendJSON(res, 400, { error: '无法读取请求。' });
   }
-  const longForm = ['roadmap', 'catalog'].includes(request.mode);
-  const pictures = ['catalog', 'read', 'proof', 'recap'].includes(request.mode) ? request.source?.images : null;
+  if (typeof request.mode === 'string' && request.mode.startsWith('exercise-internal-')) return sendJSON(res, 400, { error: '未知的练习操作。' });
+  const longForm = ['roadmap', 'catalog', 'exercise-start'].includes(request.mode);
+  const pictures = ['catalog', 'read', 'proof', 'recap', 'exercise-turn', 'exercise-hint', 'exercise-deepen'].includes(request.mode) ? request.source?.images : null;
   const textLength = Array.isArray(pictures) ? body.length - pictures.reduce(
     (total, image) => total + (typeof image?.data === 'string' ? image.data.length : 0), 0) : body.length;
   if (textLength > (longForm ? 42000 : 12000)) return sendJSON(res, 413, { error: longForm ? '材料过长。' : '问题过长。' });
@@ -114,7 +118,8 @@ async function serveTutor(req, res, origin) {
     return;
   }
   try {
-    sendJSON(res, 200, { result: await tutor(request, controller.signal) });
+    const run = exerciseModes.has(request.mode) ? exerciseCoach : tutor;
+    sendJSON(res, 200, { result: await run(request, controller.signal) });
   } catch (error) {
     if (!controller.signal.aborted) sendJSON(res, error.status ?? 500, { error: error.message });
   }

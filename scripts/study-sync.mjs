@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -35,7 +35,7 @@ function noteData(value, paper, id) {
     rangeLabel: value.rangeLabel, strokes: value.strokes, tutor: value.tutor, finished: value.finished === true };
 }
 
-export function createStudySync(directory) {
+export function createStudySync(directory, course) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(join(directory, 'library.sqlite'));
   process.once('exit', () => db.close());
@@ -44,6 +44,9 @@ export function createStudySync(directory) {
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS papers (id TEXT PRIMARY KEY, name TEXT NOT NULL, added INTEGER NOT NULL, pdf BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS course_papers (
+      id TEXT PRIMARY KEY REFERENCES papers(id), folder_id TEXT NOT NULL, folder_name TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS notes (
       paper TEXT NOT NULL REFERENCES papers(id), id TEXT NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL,
       PRIMARY KEY(paper, id)
@@ -53,10 +56,34 @@ export function createStudySync(directory) {
       PRIMARY KEY(paper, id, mutation)
     );
   `);
-  const listPapers = db.prepare('SELECT id, name, added FROM papers ORDER BY added DESC');
+  const listPapers = db.prepare(`SELECT papers.id, name, added, folder_id, folder_name
+    FROM papers LEFT JOIN course_papers ON papers.id = course_papers.id ORDER BY added DESC`);
   const paperInfo = db.prepare('SELECT id, name, added FROM papers WHERE id = ?');
   const readPaper = db.prepare('SELECT name, pdf FROM papers WHERE id = ?');
   const addPaper = db.prepare('INSERT OR IGNORE INTO papers (id, name, added, pdf) VALUES (?, ?, ?, ?)');
+  if (course?.name?.trim() && course.directory) {
+    const name = course.name.trim().slice(0, 70);
+    const folderId = 'course-' + createHash('sha256').update(name).digest('hex').slice(0, 24);
+    const register = db.prepare('INSERT OR IGNORE INTO course_papers VALUES (?, ?, ?)');
+    const files = readdirSync(course.directory, { withFileTypes: true })
+      .filter(file => file.isFile() && /\.pdf$/i.test(file.name) && !file.name.startsWith('.'));
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const file of files) {
+        const path = join(course.directory, file.name);
+        if (statSync(path).size > paperLimit) continue;
+        const pdf = readFileSync(path);
+        if (pdf.indexOf('%PDF-') < 0 || pdf.indexOf('%PDF-') > 1024) continue;
+        const id = 'file:' + createHash('sha256').update(pdf).digest('hex');
+        addPaper.run(id, file.name, Date.now(), pdf);
+        register.run(id, folderId, name);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
   const listNotes = db.prepare('SELECT revision, body FROM notes WHERE paper = ?');
   const readNote = db.prepare('SELECT revision, body FROM notes WHERE paper = ? AND id = ?');
   const readWrite = db.prepare('SELECT revision FROM note_writes WHERE paper = ? AND id = ? AND mutation = ?');
@@ -98,7 +125,11 @@ export function createStudySync(directory) {
         (req.headers.origin && req.headers.origin !== url.origin) || (method === 'PUT' && req.headers.origin !== url.origin)) {
       return json(res, 403, { error: 'Open the private library to sync.' });
     }
-    if (url.pathname === prefix && method === 'GET') return json(res, 200, { papers: listPapers.all() });
+    if (url.pathname === prefix && method === 'GET') {
+      return json(res, 200, { papers: listPapers.all().map(({ folder_id, folder_name, ...paper }) => ({
+        ...paper, ...(folder_id ? { folder: { id: folder_id, name: folder_name } } : {})
+      })) });
+    }
     const [paper, area, id, extra] = url.pathname.slice(prefix.length + 1).split('/');
     if (!paperPattern.test(paper) || extra !== undefined) return json(res, 404, { error: 'Sync item not found.' });
     try {

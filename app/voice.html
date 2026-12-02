@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f4ee">
-  <title>口述证明 · 论文实验台</title>
+  <title>Blackboard · ProofGrill</title>
   <link rel="stylesheet" href="/focus.css">
   <link rel="stylesheet" href="/voice.css">
   <script type="module" src="/voice.js"></script>
@@ -44,9 +44,16 @@
     <div id="setup-view" class="setup-view">
       <header class="voice-intro">
         <p class="document-meta" id="setup-document"></p>
-        <h1>口述证明</h1>
+        <h1>Blackboard</h1>
       </header>
       <form class="voice-setup" id="practice-setup">
+        <div class="practice-choices">
+          <label><span>练习方式</span><select id="exercise-mode"><option value="own">自选证明目标</option><option value="teacher">请导师出题</option></select></label>
+          <button class="button" id="attach-exercise" type="button">上传练习材料</button>
+          <button class="button" id="open-sample" type="button" hidden>试做示例</button>
+          <input id="exercise-material-file" type="file" accept=".pdf,.txt,.md,.markdown" hidden>
+          <span id="exercise-material-name"></span>
+        </div>
         <div class="setup-range">
           <label for="proof-range" id="proof-range-label">证明范围</label>
           <select id="proof-range"></select>
@@ -55,11 +62,15 @@
             <label for="end-page">结束页</label><input id="end-page" type="number" min="1" value="5">
           </div>
         </div>
-        <div class="setup-goal">
+        <div class="setup-goal" id="exercise-goal-field">
           <label for="proof-goal">证明目标</label>
           <textarea id="proof-goal" rows="2" maxlength="180" required placeholder="写下这次要证明什么"></textarea>
         </div>
-        <button type="submit" class="button voice-primary">打开白板</button>
+        <button type="submit" id="open-practice" class="button voice-primary" disabled>打开 Blackboard</button>
+        <div class="exercise-setup-feedback">
+          <p id="exercise-setup-status" role="status"></p>
+          <button type="button" class="model-action" id="cancel-exercise" hidden>取消等待</button>
+        </div>
       </form>
       <section id="saved-boards" class="saved-boards" aria-labelledby="notes-title" hidden>
         <h2 id="notes-title">这篇文献的笔记</h2>
@@ -67,13 +78,16 @@
       </section>
     </div>
 
-    <section class="proof-practice" id="proof-practice" aria-label="口述证明白板" hidden>
+    <section class="proof-practice" id="proof-practice" aria-label="Blackboard" hidden>
       <header class="practice-goal">
+        <p id="current-range"></p>
         <div class="goal-text">
-          <p id="current-range"></p>
           <h2 id="current-goal" tabindex="-1"></h2>
+          <p id="exercise-assumptions" class="exercise-assumptions" hidden></p>
+          <p id="exercise-variant" class="exercise-variant" hidden></p>
         </div>
         <div class="goal-actions">
+          <button class="button" id="exercise-source" type="button" hidden>题目出处</button>
           <a class="board-tool" id="practice-source" href="/" aria-label="返回阅读" title="返回阅读"><svg aria-hidden="true"><use href="#i-book"/></svg></a>
           <button type="button" class="board-tool" data-study-settings aria-label="设置" title="设置"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
           <button type="button" class="board-tool" id="change-range" aria-label="返回设置" title="返回设置"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
@@ -103,13 +117,17 @@
           <button type="button" class="board-tool" id="toggle-text" aria-label="打字提问" title="打字提问" aria-controls="proof-turn" aria-expanded="false"><svg aria-hidden="true"><use href="#i-keyboard"/></svg></button>
           <button type="button" class="board-tool" id="hint-board" aria-label="给我一步提示" title="给我一步提示"><svg aria-hidden="true"><use href="#i-bulb"/></svg></button>
           <button type="button" class="board-tool materials-tool" id="open-materials" aria-label="白板资料" title="白板资料" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-clip"/></svg><span id="materials-count" aria-hidden="true" hidden></span></button>
-          <button type="button" class="board-tool finish-tool" id="finish-board" aria-label="结束会话" title="结束会话" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button type="button" class="board-tool" id="review-meeting" aria-label="查看会话结算" title="查看会话结算" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#i-meeting-star"/></svg></button>
-          <button type="button" class="board-tool finish-tool" id="export-note" aria-label="导出 PDF" title="导出 PDF" hidden><svg aria-hidden="true"><use href="#i-download"/></svg></button>
+          <button type="button" class="board-tool finish-tool" id="finish-board" aria-label="结束会话" title="结束会话"><svg aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button type="button" class="board-tool" id="review-meeting" aria-label="查看导师回顾" title="查看导师回顾" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#i-meeting-star"/></svg></button>
+          <button type="button" class="board-tool" id="export-note" aria-label="导出 PDF" title="导出 PDF"><svg aria-hidden="true"><use href="#i-download"/></svg></button>
         </div>
       </div>
       <div class="board-surface" id="board-surface">
-        <canvas id="writing-board" aria-label="用 Apple Pencil、触摸或鼠标书写"></canvas>
+        <div class="board-scroll" id="board-scroll" tabindex="0" aria-label="可滚动的白板">
+          <div class="board-paper" id="board-paper">
+            <canvas id="writing-board" aria-label="用 Apple Pencil、触摸或鼠标书写"></canvas>
+          </div>
+        </div>
         <canvas id="tutor-corrections" aria-hidden="true"></canvas>
         <p class="board-placeholder" id="board-placeholder">在这里写下你的第一步</p>
         <p class="tool-hint" id="tool-hint" hidden>圈出笔迹，再拖动</p>
@@ -145,6 +163,7 @@
           <span id="model-state" role="status"></span>
           <button type="button" class="model-action" id="model-action" hidden>取消等待</button>
           <button type="button" class="model-action" id="recall-caption" hidden>上一条回复</button>
+          <button type="button" class="button" id="exercise-deepen" hidden>再想一步</button>
           <button type="button" class="model-action clear-corrections" id="clear-corrections" hidden>清除红圈</button>
         </div>
         <span id="save-state" role="status"></span>
@@ -152,7 +171,8 @@
     </section>
     <dialog class="meeting-results" id="meeting-results" aria-labelledby="meeting-results-title">
       <div class="meeting-reward">
-        <h2 id="meeting-results-title">本次练习完成</h2>
+        <h2 id="meeting-results-title">导师回顾</h2>
+        <select id="meeting-review-select" aria-label="选择会话回顾" hidden></select>
         <p id="meeting-goal"></p>
         <div class="meeting-stars" id="meeting-stars" aria-hidden="true"></div>
         <template id="meeting-star-template">

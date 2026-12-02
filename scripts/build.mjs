@@ -5,7 +5,10 @@ const app = new URL('app/', root);
 const katex = new URL('node_modules/katex/', root);
 const mathjax = new URL('node_modules/mathjax/', root);
 const topLevel = (await readdir(app, { withFileTypes: true })).filter(entry => entry.isFile()).map(entry => entry.name);
-const music = (await readdir(new URL('music/', app))).filter(name => name.endsWith('.m4a'));
+const music = (await readdir(new URL('music/', app)).catch(error => {
+  if (error.code === 'ENOENT') return [];
+  throw error;
+})).filter(name => name.endsWith('.m4a'));
 const assets = Object.fromEntries(await Promise.all([
   ...topLevel.map(async name => {
     const binary = name.endsWith('.png');
@@ -22,6 +25,7 @@ const assets = Object.fromEntries(await Promise.all([
     ['LICENSE.txt', 'LICENSE']
   ].map(async ([route, path]) => ['/vendor/mathjax/' + route, await readFile(new URL(path, mathjax), 'utf8')])
 ]));
+assets['/available-music.js'] = 'export default ' + JSON.stringify(music.map(name => name.slice(0, -4))) + ';';
 const worker = await readFile(new URL('scripts/worker.mjs', root), 'utf8');
 const server = new URL('dist/server/', root);
 await mkdir(new URL('recordings/', server), { recursive: true });

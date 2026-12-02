@@ -1,3 +1,5 @@
+@import "./typography.css";
+
 :root {
   color-scheme: light;
   --bg: #f2f3ed;
@@ -14,8 +16,8 @@
   --lab-line: #33435b;
   --blue: #a9cbff;
   --orange: #ffc391;
-  --math: 'STIX Two Text', 'Cambria Math', Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
-  --sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --math: "ProofGrill Song", "STIX Two Text", "Cambria Math", Georgia, var(--song), serif;
+  --sans: "ProofGrill Song", -apple-system, BlinkMacSystemFont, var(--song), sans-serif;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
@@ -25,7 +27,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; line-height: 1.6; }
 p, h1, h2, h3, ol { margin: 0; }
-button, input { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { color: inherit; cursor: pointer; }
 a { color: var(--blue-paper); }
 :focus-visible { outline: 2px solid #3b78c3; outline-offset: 4px; }
