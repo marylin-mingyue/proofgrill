@@ -1,5 +1,3 @@
-# ProofGrill
-
 <h2 align="center">Teach is Always the Best Way To Learn</h2>
 
 <h2 align="center">寓教于乐</h2>
