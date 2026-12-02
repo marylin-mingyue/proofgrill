@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanTutorVisual, prepareVisual } from '../scripts/tutor-visual.mjs';
+import { boardworkInstructions } from '../scripts/teacher-instructions.mjs';
 
 const drawing = {
   title: 'Graph traversal', description: 'An edge between A and B.',
@@ -33,4 +34,21 @@ test('bad or conflicting edits leave the original drawing available', () => {
   assert.equal(patch(initial, ...Array(7).fill('add dot blue 46 50')), null);
   assert.equal(patch(initial, 'remove m1', 'remove m2', 'remove m3'), null);
   assert.deepEqual(prepareVisual(initial).steps, drawing.steps.map((mark, i) => 'm' + (i + 1) + ' ' + mark));
+});
+
+test('the teacher skill examples draw a graph, edit its path, and show a threshold jump', () => {
+  const [, graphSteps, pathChanges, thresholdSteps] = [...boardworkInstructions.matchAll(/^~~~text\n([\s\S]+?)\n~~~$/gm)]
+    .map(([, example]) => example.split('\n'));
+  const graph = cleanTutorVisual({ title: 'BFS', description: 'A branching graph.', steps: graphSteps }, 'new');
+  assert(graph);
+  const highlighted = patch(graph, ...pathChanges);
+  assert(highlighted);
+  assert.deepEqual(highlighted.steps[1], graph.steps[1]);
+  assert.deepEqual(highlighted.steps[0].coords, graph.steps[0].coords);
+  assert.equal(highlighted.steps[0].color, 'blue');
+  const threshold = cleanTutorVisual({ title: 'Threshold', description: 'A jump at the winning bid.', steps: thresholdSteps }, 'new');
+  const lower = threshold.steps.find(mark => mark.kind === 'open');
+  const upper = threshold.steps.find(mark => mark.kind === 'dot');
+  assert.equal(lower.coords[0], upper.coords[0]);
+  assert(upper.coords[1] < lower.coords[1]);
 });

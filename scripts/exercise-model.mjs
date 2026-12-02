@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { teacherInstructions as skill } from './teacher-instructions.mjs';
 
-const skill = readFileSync(new URL('../.agents/skills/proof-teacher/SKILL.md', import.meta.url), 'utf8');
 const object = properties => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 const string = { type: 'string' };
 const integer = { type: 'integer' };
