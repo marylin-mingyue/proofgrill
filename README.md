@@ -46,8 +46,6 @@ Upload your slides, present with the microphone on, and choose **Finished presen
 
 ![Mock Defense opens an approximation algorithms presentation, returns to a slide for a follow-up question, and shows next steps in the saved defense review](docs/demos/mock-defense.gif)
 
-Open **Mock Defense** from the library and try the [sample slides](docs/examples/lp-rounding-defense.pdf). PDF slides open directly. PowerPoint decks require LibreOffice on the Mac running the preview.
-
 ## Quick start
 
 The full tutor and iPad workflow use **macOS**, **Node.js 24**, and a **Codex CLI signed in with a ChatGPT account**. The tutor uses that account's Codex access.
