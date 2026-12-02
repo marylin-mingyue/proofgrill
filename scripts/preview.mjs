@@ -96,7 +96,7 @@ async function serveTutor(req, res, origin) {
     return sendJSON(res, 400, { error: '无法读取请求。' });
   }
   if (typeof request.mode === 'string' && request.mode.startsWith('exercise-internal-')) return sendJSON(res, 400, { error: '未知的练习操作。' });
-  const longForm = ['roadmap', 'catalog', 'exercise-start'].includes(request.mode);
+  const longForm = ['roadmap', 'catalog', 'exercise-start', 'recap'].includes(request.mode);
   const pictures = ['catalog', 'read', 'proof', 'recap', 'exercise-turn', 'exercise-hint', 'exercise-deepen'].includes(request.mode) ? request.source?.images : null;
   const textLength = Array.isArray(pictures) ? body.length - pictures.reduce(
     (total, image) => total + (typeof image?.data === 'string' ? image.data.length : 0), 0) : body.length;

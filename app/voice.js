@@ -238,7 +238,7 @@ function resetTutor(keepDrawing = false) {
 
 function recordMeetingTurn(state, role, text) {
   if (!text) return;
-  state.dialogue.push({ role, text: text.slice(0, 280) });
+  state.dialogue.push({ role, text: text.slice(0, role === 'student' ? 500 : 280) });
   if (state.dialogue.length > 24) state.dialogue.shift();
 }
 

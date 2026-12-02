@@ -3,6 +3,7 @@ import test from 'node:test';
 import { restoreCorrectionRows } from '../app/board-review.js';
 import { meetingRecaps } from '../app/meeting-notes.js';
 import { inkInRange, inkVerticalRange } from '../app/voice-ink.js';
+import { prepareRecap } from '../scripts/meeting-recap.mjs';
 
 test('a saved legacy recap remains readable and new recaps retain their order', () => {
   const first = { review: { score: 4 }, questions: ['How does the reverse direction work?'] };
@@ -21,4 +22,11 @@ test('scrolled ink and red circles keep their original paper coordinates', () =>
   const [row] = restoreCorrectionRows([[1]], [first, later]);
   assert.equal(row.top, 1.34);
   assert.equal(row.bottom, 1.35);
+});
+
+test('the meeting reviewer sees the entire proof submission allowed by the board', () => {
+  const text = 'The edge meets the complement. '.repeat(14) + 'The threshold is n-k.';
+  const recap = prepareRecap({ goal: 'Show the reduction', dialogue: [{ role: 'student', text }] }, false);
+  assert(text.length > 280 && text.length <= 500);
+  assert.equal(recap.input.dialogue[0].text, text);
 });
