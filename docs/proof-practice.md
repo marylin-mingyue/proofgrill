@@ -19,7 +19,7 @@ This sample starts with a checked problem, proof criteria, and a fixed follow-up
 
 Each problem has private teacher notes. They record evidence from the source, assumptions, a reference proof, criteria, short hints, and one variation. The reviewed breadth-first search exercise can match source pages that present the layer algorithm and its distance claim. For new topics the server drafts a packet, checks that citations are exact excerpts, and runs a separate model review for soundness, scope, and answer leakage before accepting and caching it. Model-assisted review is a screening step. Judging a student's argument is also a model judgment, with evidence required for each credited claim.
 
-[The teacher skill](../.agents/skills/proof-teacher/SKILL.md) supplies the teaching rules. The server owns the proof state and chooses from recorded prompts. A model judgment cannot supply arbitrary text to the board, request a variation before completion, or return the reference proof.
+[The teacher skill](../.agents/skills/proof-teacher/SKILL.md) supplies the teaching rules. [Socratic questioning](../.agents/skills/socratic-questioning/SKILL.md) guides the follow-up questions and hints. The server owns the proof state and chooses from recorded prompts. A model judgment cannot supply arbitrary text to the board, request a variation before completion, or return the reference proof.
 
 ## Research and verification
 

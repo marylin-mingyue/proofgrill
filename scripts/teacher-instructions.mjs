@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 
-const skillDirectory = new URL('../.agents/skills/proof-teacher/', import.meta.url);
+const skills = new URL('../.agents/skills/', import.meta.url);
 
-export const teacherInstructions = readFileSync(new URL('SKILL.md', skillDirectory), 'utf8')
-  .replace(/^---\n[\s\S]*?\n---\n/, '').trim();
-export const boardworkInstructions = readFileSync(new URL('references/boardwork.md', skillDirectory), 'utf8').trim();
+function instructions(path) {
+  return readFileSync(new URL(path, skills), 'utf8')
+    .replace(/^---\n[\s\S]*?\n---\n/, '').trim();
+}
+
+export const teacherInstructions = instructions('proof-teacher/SKILL.md');
+export const boardworkInstructions = instructions('proof-teacher/references/boardwork.md');
+export const socraticInstructions = instructions('socratic-questioning/SKILL.md');
