@@ -92,17 +92,18 @@ export async function prepareMacSpeech() {
 }
 
 function whisperTranscription(executable) {
-  return async (wav, _language, signal) => {
+  return async (wav, language, signal, { fixedLanguage = false } = {}) => {
     const directory = await mkdtemp(resolve(tmpdir(), 'tcs-whisper-'));
     try {
       const input = resolve(directory, 'speech.wav');
       const output = resolve(directory, 'result');
       await writeFile(input, wav, { mode: 0o600 });
-      await run(executable, ['-m', whisperModel, '-l', 'auto', '-oj', '-np', '-sns', '-f', input, '-of', output],
+      const modelLanguage = fixedLanguage ? (language === 'zh-CN' ? 'zh' : 'en') : 'auto';
+      await run(executable, ['-m', whisperModel, '-l', modelLanguage, '-oj', '-np', '-sns', '-f', input, '-of', output],
         { signal, timeout: 28000, maxBuffer: 65536 });
       const decoded = JSON.parse(await readFile(output + '.json', 'utf8'));
       const transcript = decoded.transcription.map(segment => segment.text).join(' ').replace(/\s+/g, ' ').trim();
-      return { transcript: transcript.slice(0, 600), language: decoded.result.language };
+      return { transcript: transcript.slice(0, 600), language: fixedLanguage ? language : decoded.result.language };
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

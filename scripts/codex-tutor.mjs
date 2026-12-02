@@ -9,6 +9,7 @@ import { completedSpeechFields } from './proof-stream.mjs';
 import { catalogSchema, cleanCatalog, prepareCatalog } from './paper-catalog.mjs';
 import { cleanRoadmap, prepareRoadmap, roadmapSchema } from './paper-roadmap.mjs';
 import { cleanRecap, prepareRecap, recapSchema } from './meeting-recap.mjs';
+import { cleanDefense, defenseSchemas, prepareDefense } from './defense-model.mjs';
 import { cleanTutorVisual, prepareVisual } from './tutor-visual.mjs';
 import { exerciseModels } from './exercise-model.mjs';
 
@@ -88,6 +89,7 @@ function prepareMemory(memory) {
   });
 }
 function prepare(mode, source, attachments) {
+  if (Object.hasOwn(defenseSchemas, mode)) return prepareDefense(mode, source);
   if (Object.hasOwn(exerciseModels, mode)) {
     const { images, board, ...input } = source;
     return { instructions: exerciseModels[mode].instructions, input };
@@ -219,7 +221,7 @@ class RequestError extends Error {
 function tutorImages(mode, images) {
   if (images === undefined) return [];
   const whiteboard = mode === 'proof' || mode === 'recap' || mode === 'exercise-internal-judge';
-  const limit = mode === 'catalog' ? 3 : mode === 'read' || whiteboard ? 1 : 0;
+  const limit = mode === 'catalog' ? 3 : mode === 'read' || mode === 'defense' || whiteboard ? 1 : 0;
   const invalid = () => new RequestError(400, whiteboard ? '无法读取白板笔迹图像。' : '无法读取 PDF 页面图像。');
   if (!Array.isArray(images) || images.length > limit) throw invalid();
   return images.map(image => {
@@ -249,6 +251,10 @@ export function createCodexTutor(executable = 'codex') {
   writeFileSync(schemas.proof, JSON.stringify(proofSchema));
   writeFileSync(schemas.roadmap, JSON.stringify(roadmapSchema));
   writeFileSync(schemas.recap, JSON.stringify(recapSchema));
+  for (const [mode, schema] of Object.entries(defenseSchemas)) {
+    schemas[mode] = join(directory, mode + '.json');
+    writeFileSync(schemas[mode], JSON.stringify(schema));
+  }
   for (const [mode, model] of Object.entries(exerciseModels)) {
     schemas[mode] = join(directory, mode + '.json');
     writeFileSync(schemas[mode], JSON.stringify(model.schema));
@@ -284,7 +290,7 @@ export function createCodexTutor(executable = 'codex') {
         throw new RequestError(429, 'Codex 正在回答其他问题，请稍后重试。', error);
       }
       backgroundActive = true;
-    } else if (mode === 'recap' || Object.hasOwn(exerciseModels, mode)) {
+    } else if (mode === 'recap' || Object.hasOwn(exerciseModels, mode) || Object.hasOwn(defenseSchemas, mode)) {
       const queueSignal = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
       try {
         while (active >= 2) await sleep(100, undefined, { signal: queueSignal });
@@ -362,6 +368,7 @@ export function createCodexTutor(executable = 'codex') {
       if (mode === 'roadmap') return cleanRoadmap(output, request.input);
       if (mode === 'catalog') return cleanCatalog(output, request.input);
       if (mode === 'recap') return cleanRecap(output);
+      if (Object.hasOwn(defenseSchemas, mode)) return cleanDefense(mode, output, request.input);
       if (Object.hasOwn(exerciseModels, mode)) return output;
       if (request.schema === 'bilingualRead') {
         const zh = crop(output.zh, 12000);

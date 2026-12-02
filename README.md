@@ -40,6 +40,14 @@ Once you complete a proof, the tutor can offer a variation that changes an assum
 
 ![Handwritten Independent Set to Vertex Cover proof, followed by the tutor's approximation question and a star counterexample](docs/demos/independent-set-vertex-cover.gif)
 
+## Rehearse a thesis defense
+
+Upload your slides, present with the microphone on, and choose **Finished presenting**. The committee asks questions in English, follows up on your answers, and can return to the slide it is asking about. Answer aloud in English or Mandarin. After the defense, review the saved questions, your answers, and what to practice next.
+
+![Mock Defense opens an approximation algorithms presentation, returns to a slide for a follow-up question, and shows next steps in the saved defense review](docs/demos/mock-defense.gif)
+
+Open **Mock Defense** from the library and try the [sample slides](docs/examples/lp-rounding-defense.pdf). PDF slides open directly. PowerPoint decks require LibreOffice on the Mac running the preview.
+
 ## Quick start
 
 The full tutor and iPad workflow use **macOS**, **Node.js 24**, and a **Codex CLI signed in with a ChatGPT account**. The tutor uses that account's Codex access.

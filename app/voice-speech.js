@@ -4,11 +4,12 @@ import { spokenTutorText } from '/tutor-narration.js';
 const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 
 export class ProofSpeech {
-  constructor({ onTurn, onState, aloud, audioOnMac }) {
+  constructor({ onTurn, onState, aloud, audioOnMac, recognitionLocale }) {
     this.onTurn = onTurn;
     this.onState = onState;
     this.aloud = aloud;
     this.audioOnMac = audioOnMac;
+    this.recognitionLocale = recognitionLocale;
     this.armed = false;
     this.generation = 0;
     this.fastRetries = 0;
@@ -61,7 +62,9 @@ export class ProofSpeech {
     const begin = performance.now();
     let finalText = '';
     let failure = '';
-    active.lang = navigator.language || 'en-US';
+    const locale = this.recognitionLocale?.();
+    active.lang = locale || navigator.language || 'en-US';
+    if (useMacSpeech) active.fixedLanguage = Boolean(locale);
     active.interimResults = false;
     active.continuous = false;
     active.onstart = () => {
@@ -165,8 +168,8 @@ export class ProofSpeech {
     const utterance = new SpeechSynthesisUtterance(base === 'en' ? spokenTutorText(text) : text);
     utterance.lang = ({ en: 'en-US', zh: 'zh-CN', es: 'es-ES', ja: 'ja-JP', fr: 'fr-FR' })[language] ?? language;
     const localVoices = speechSynthesis.getVoices().filter(voice => voice.localService && voice.lang.toLowerCase().split('-')[0] === base);
-    const naturalVoice = base === 'en' ? localVoices.find(voice => /\bava\b.*\b(?:premium|enhanced)\b/i.test(voice.name)) :
-      localVoices.find(voice => voice.lang.toLowerCase() === utterance.lang.toLowerCase()) ?? localVoices[0];
+    const matchingVoice = localVoices.find(voice => voice.lang.toLowerCase() === utterance.lang.toLowerCase()) ?? localVoices[0];
+    const naturalVoice = base === 'en' ? localVoices.find(voice => /\bava\b.*\b(?:premium|enhanced)\b/i.test(voice.name)) ?? matchingVoice : matchingVoice;
     if (naturalVoice) utterance.voice = naturalVoice;
     utterance.rate = .94;
     utterance.onstart = onStart;

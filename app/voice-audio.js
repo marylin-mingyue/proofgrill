@@ -81,7 +81,9 @@ export class MacSpeechInput {
   async transcribe(samples, rate) {
     const signal = this.controller.signal;
     if (signal.aborted) return;
-    const response = await fetch('/api/transcribe?lang=' + encodeURIComponent(this.lang), {
+    const params = new URLSearchParams({ lang: this.lang });
+    if (this.fixedLanguage) params.set('fixed', '1');
+    const response = await fetch('/api/transcribe?' + params, {
       method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: asWav(samples, rate), signal
     });
     if (!response.ok) throw new Error('Mac transcription failed');

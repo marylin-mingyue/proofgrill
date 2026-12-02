@@ -263,6 +263,26 @@ PDF 需要密码，请先解锁。|Unlock the PDF before attaching it.
 资料文字太长，请拆成几份。|This file has too much text. Split it into smaller files.
 没有可提取的文字。扫描件请先做 OCR。|No extractable text. Run OCR on the scanned file first.
 文件没有文字。|The file contains no text.
+模拟答辩|Mock Defense
+← 返回文献库|← Library
+研究领域|Research field
+回答语言|Answer language
+普通话|Mandarin
+例如：理论计算机科学、图算法|For example: theoretical computer science, graph algorithms
+主讲幻灯片|Presentation slides
+补充材料（可选）|Supporting materials (optional)
+进入陈述|Enter presentation
+答辩笔记|Defense notes
+结束答辩|End defense
+幻灯片导航|Slide navigation
+开启麦克风|Enable microphone
+暂停麦克风|Pause microphone
+开启听筒|Enable audio
+关闭听筒|Mute audio
+讲完了|Finished presenting
+返回答辩首页|Back to defense setup
+打印／存为 PDF|Print / Save as PDF
+重试生成回顾|Retry review
 `.trim().split('\n').map(row => row.split('|')));
 
 export function uiLanguage() { return language; }

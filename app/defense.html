@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f4ee">
+  <title>Mock Defense · ProofGrill</title>
+  <link rel="stylesheet" href="/focus.css">
+  <link rel="stylesheet" href="/defense.css">
+  <script type="module" src="/defense.js"></script>
+</head>
+<body>
+  <main class="defense">
+    <header class="defense-header">
+      <a href="/" class="lab-link">← 返回文献库</a>
+      <div class="header-actions">
+        <a href="/voice.html?standalone=1" class="lab-link">Blackboard</a>
+        <button class="button" type="button" data-study-settings>设置</button>
+      </div>
+    </header>
+
+    <section id="defense-setup">
+      <h1>Mock Defense</h1>
+      <form id="defense-setup-form" class="defense-panel setup-panel">
+        <label for="defense-field">研究领域</label>
+        <input id="defense-field" maxlength="180" required placeholder="例如：理论计算机科学、图算法">
+        <label for="defense-language">回答语言</label>
+        <select id="defense-language">
+          <option value="en-US">English</option>
+          <option value="zh-CN">普通话</option>
+        </select>
+        <label for="defense-slides">主讲幻灯片</label>
+        <input id="defense-slides" type="file" accept=".ppt,.pptx,.pdf" required>
+        <label for="defense-materials">补充材料（可选）</label>
+        <input id="defense-materials" type="file" accept=".pdf,.txt,.md,.markdown" multiple>
+        <button class="button primary" type="submit">进入陈述</button>
+        <p id="defense-setup-status" role="status"></p>
+      </form>
+      <section id="defense-saved" class="defense-panel" hidden>
+        <h2>答辩笔记</h2>
+        <ul id="defense-saved-list" class="defense-saved-list"></ul>
+      </section>
+    </section>
+
+    <section id="defense-room" class="defense-room" hidden>
+      <div class="slide-view">
+        <div id="slide-zone" class="slide-zone"><div id="slide-page" class="pdf-page" hidden></div></div>
+        <div class="defense-captions" id="defense-captions" hidden>
+          <p id="defense-question" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="defense-controls">
+        <nav aria-label="幻灯片导航">
+          <button class="button" type="button" id="slide-prev" aria-label="上一页">←</button>
+          <output id="slide-count"></output>
+          <button class="button" type="button" id="slide-next" aria-label="下一页">→</button>
+        </nav>
+        <div class="defense-audio">
+          <button class="button audio-control" type="button" id="defense-mic" aria-label="开启麦克风" title="开启麦克风" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"/></svg>
+          </button>
+          <button class="button audio-control" type="button" id="defense-listen" aria-label="开启听筒" title="开启听筒" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13V11a8 8 0 0 1 16 0v2"/><rect x="4" y="12" width="4" height="7" rx="2"/><rect x="16" y="12" width="4" height="7" rx="2"/></svg>
+          </button>
+        </div>
+        <button class="button primary" type="button" id="defense-start-questions">讲完了</button>
+        <button class="button" type="button" id="defense-finish" hidden>结束答辩</button>
+      </div>
+      <div class="defense-status-row">
+        <span id="slide-status" role="status"></span>
+        <span id="defense-voice-status" role="status"></span>
+        <span id="defense-status" role="status"></span>
+        <button class="button" type="button" id="defense-try-again" hidden>重试</button>
+      </div>
+    </section>
+
+    <section id="defense-notes" class="defense-notes" hidden>
+      <div class="room-header">
+        <h1>答辩笔记</h1>
+        <div class="header-actions">
+          <button class="button" type="button" id="defense-note-back">返回答辩首页</button>
+          <button class="button" type="button" id="defense-note-print">打印／存为 PDF</button>
+        </div>
+      </div>
+      <article id="defense-note" class="defense-panel"></article>
+      <button class="button" type="button" id="defense-review-retry" hidden>重试生成回顾</button>
+      <p id="defense-note-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

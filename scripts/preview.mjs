@@ -8,6 +8,7 @@ import worker from '../dist/server/index.js';
 import { createCodexTutor, proofSpeechLimit } from './codex-tutor.mjs';
 import { createIpadAccess } from './ipad-access.mjs';
 import { prepareMacSpeech, synthesizeMacSpeech } from './mac-speech.mjs';
+import { convertDefenseSlides } from './defense-slides.mjs';
 
 const options = process.argv.slice(2);
 const ipadMode = options.includes('--ipad');
@@ -96,8 +97,8 @@ async function serveTutor(req, res, origin) {
     return sendJSON(res, 400, { error: '无法读取请求。' });
   }
   if (typeof request.mode === 'string' && request.mode.startsWith('exercise-internal-')) return sendJSON(res, 400, { error: '未知的练习操作。' });
-  const longForm = ['roadmap', 'catalog', 'exercise-start', 'recap'].includes(request.mode);
-  const pictures = ['catalog', 'read', 'proof', 'recap', 'exercise-turn', 'exercise-hint', 'exercise-deepen'].includes(request.mode) ? request.source?.images : null;
+  const longForm = ['roadmap', 'catalog', 'exercise-start', 'recap', 'defense', 'defense-review'].includes(request.mode);
+  const pictures = ['catalog', 'read', 'proof', 'recap', 'exercise-turn', 'exercise-hint', 'exercise-deepen', 'defense'].includes(request.mode) ? request.source?.images : null;
   const textLength = Array.isArray(pictures) ? body.length - pictures.reduce(
     (total, image) => total + (typeof image?.data === 'string' ? image.data.length : 0), 0) : body.length;
   if (textLength > (longForm ? 42000 : 12000)) return sendJSON(res, 413, { error: longForm ? '材料过长。' : '问题过长。' });
@@ -148,7 +149,12 @@ async function serveTranscription(req, res, url) {
   res.on('close', () => controller.abort());
   activeTranscriptions += 1;
   try {
-    const result = await transcribe(audio, url.searchParams.get('lang'), controller.signal);
+    const language = url.searchParams.get('lang');
+    const fixedLanguage = url.searchParams.get('fixed') === '1';
+    if (fixedLanguage && !['en-US', 'zh-CN'].includes(language)) {
+      return sendJSON(res, 400, { error: '请选择英语或普通话。' });
+    }
+    const result = await transcribe(audio, language, controller.signal, { fixedLanguage });
     sendJSON(res, 200, result);
   } catch {
     if (!controller.signal.aborted) sendJSON(res, 502, { error: 'Mac 未能转写这段录音。' });
@@ -205,6 +211,20 @@ async function handleRequest(req, res, ipad = null) {
       return res.end();
     }
     if (url.pathname === '/api/transcribe') return await serveTranscription(req, res, url);
+    if (url.pathname === '/api/defense/slides') {
+      if (req.method !== 'POST') return sendJSON(res, 405, {});
+      if (req.headers.origin !== url.origin) return sendJSON(res, 403, {});
+      const controller = new AbortController();
+      res.on('close', () => controller.abort());
+      try {
+        const pdf = await convertDefenseSlides(req, controller.signal);
+        res.writeHead(200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store', 'Content-Length': pdf.length });
+        res.end(pdf);
+      } catch (error) {
+        if (!controller.signal.aborted) sendJSON(res, error.status ?? 500, { error: error.message, zh: error.zh });
+      }
+      return;
+    }
     if (url.pathname === '/api/speak') return await servePlayback(req, res, url);
     if (url.pathname === '/api/agent') return await serveTutor(req, res, origin);
     if (studySync && /^\/api\/study-sync\/papers(?:\/|$)/.test(url.pathname)) return await studySync(req, res, url);
