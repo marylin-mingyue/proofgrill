@@ -42,13 +42,15 @@ Once you complete a proof, the tutor can offer a variation that changes an assum
 
 ## Rehearse a thesis defense
 
-Upload your slides, present with the microphone on, and choose **Finished presenting**. The committee asks questions in English, follows up on your answers, and can return to the slide it is asking about. Answer aloud in English or Mandarin. After the defense, review the saved questions, your answers, and what to practice next.
+Upload a PDF, PowerPoint, or Word document, present with the microphone on, and choose **Finished presenting**. The committee asks questions in English, follows up on your answers, and can return to the page it is asking about. Answer aloud in English or Mandarin. After the defense, review the saved questions, your answers, and what to practice next.
 
 ![Mock Defense opens an approximation algorithms presentation, returns to a slide for a follow-up question, and shows next steps in the saved defense review](docs/demos/mock-defense.gif)
 
 ## Quick start
 
 The full tutor and iPad workflow use **macOS**, **Node.js 24**, and a **Codex CLI signed in with a ChatGPT account**. The tutor uses that account's Codex access.
+
+Mock Defense opens PDFs directly. Install [LibreOffice](https://www.libreoffice.org/download/download-libreoffice/) on the Mac running ProofGrill to open PowerPoint (`.pptx`, `.ppt`) and Word (`.docx`, `.doc`) files. The supporting material picker also accepts TXT and Markdown.
 
 ```sh
 git clone https://github.com/marylin-mingyue/proofgrill.git
@@ -95,6 +97,10 @@ The iPad sends short recordings to the Mac for transcription. For multilingual l
 - **Notes.** IndexedDB stores local notes. When enabled for a paper, private Wi-Fi sync saves its PDF and whiteboard notes in SQLite on the Mac. Proof notes can also be exported as PDF.
 
 The interface is available in English and Simplified Chinese. The tutor can reply in the language you use.
+
+## License
+
+ProofGrill's source code is available under the [MIT License](LICENSE). Third-party dependencies and background recordings retain their respective licenses.
 
 ## Credits
 

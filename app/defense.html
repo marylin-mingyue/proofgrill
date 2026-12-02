@@ -29,10 +29,10 @@
           <option value="en-US">English</option>
           <option value="zh-CN">普通话</option>
         </select>
-        <label for="defense-slides">主讲幻灯片</label>
-        <input id="defense-slides" type="file" accept=".ppt,.pptx,.pdf" required>
+        <label for="defense-slides">主讲材料（PowerPoint、PDF 或 Word）</label>
+        <input id="defense-slides" type="file" accept=".ppt,.pptx,.pdf,.doc,.docx" required>
         <label for="defense-materials">补充材料（可选）</label>
-        <input id="defense-materials" type="file" accept=".pdf,.txt,.md,.markdown" multiple>
+        <input id="defense-materials" type="file" accept=".ppt,.pptx,.pdf,.doc,.docx,.txt,.md,.markdown" multiple>
         <button class="button primary" type="submit">进入陈述</button>
         <p id="defense-setup-status" role="status"></p>
       </form>
@@ -50,7 +50,7 @@
         </div>
       </div>
       <div class="defense-controls">
-        <nav aria-label="幻灯片导航">
+        <nav aria-label="页面导航">
           <button class="button" type="button" id="slide-prev" aria-label="上一页">←</button>
           <output id="slide-count"></output>
           <button class="button" type="button" id="slide-next" aria-label="下一页">→</button>

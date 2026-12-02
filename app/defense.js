@@ -1,7 +1,8 @@
 import { askCodex, codexStatus } from './agent.js';
 import { setProofMath } from './answer-math.js';
 import { boardMaterialLimit, readBoardMaterial, relevantBoardPassages } from './board-materials.js';
-import { t, uiLanguage } from './i18n.js';
+import { defenseOfficeTypes } from './defense-formats.js';
+import { pageLabel, t, uiLanguage } from './i18n.js';
 import { pageText, PDFReader } from './pdf-reader.js';
 import { listProofNotes, saveProofNote } from './proof-notes.js';
 import { installSettings } from './study-settings.js';
@@ -20,10 +21,6 @@ const questionLocale = 'en-US';
 const slideZone = find('slide-zone');
 const slidePage = find('slide-page');
 const reader = new PDFReader(slideZone, slidePage);
-const type = {
-  ppt: 'application/vnd.ms-powerpoint',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-};
 const preparing = ['正在准备下一个问题…', 'Preparing the next question…'];
 let session;
 let operation;
@@ -149,6 +146,7 @@ function beginQuestions() {
 async function goToSlide(page) {
   const active = session;
   if (!active || page < 1 || page > active.pages) return;
+  if (page !== active.page) slideZone.scrollTop = 0;
   active.page = page;
   find('slide-count').textContent = page + ' / ' + active.pages;
   find('slide-prev').disabled = page === 1;
@@ -164,24 +162,40 @@ async function goToSlide(page) {
   }
 }
 
-async function openSlides(file) {
-  if (file.size > 25 * 1024 * 1024) throw new Error(t('幻灯片大小不能超过 25 MB。', 'Presentations must be 25 MB or smaller.'));
-  const extension = file.name.split('.').at(-1).toLowerCase();
+const extensionOf = name => name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+
+function presentationPageLabel(name, page) {
+  return /\.docx?$/i.test(name) ? pageLabel(page) : t('幻灯片 ', 'Slide ') + page;
+}
+
+async function openPresentation(file) {
+  if (file.size > 25 * 1024 * 1024) throw new Error(t('文件大小不能超过 25 MB。', 'Files must be 25 MB or smaller.'));
+  const extension = extensionOf(file.name);
   if (extension === 'pdf') return file;
-  if (!type[extension]) throw new Error(t('请选择 PPT、PPTX 或 PDF。', 'Choose PPT, PPTX, or PDF.'));
+  if (!Object.hasOwn(defenseOfficeTypes, extension)) {
+    throw new Error(t('请选择 PowerPoint、PDF 或 Word 文件。', 'Choose a PowerPoint, PDF, or Word file.'));
+  }
   let response;
   try {
     response = await fetch('/api/defense/slides', {
-      method: 'POST', headers: { 'Content-Type': type[extension] }, body: file, signal: AbortSignal.timeout(60000)
+      method: 'POST', headers: { 'Content-Type': defenseOfficeTypes[extension] }, body: file, signal: AbortSignal.timeout(60000)
     });
   } catch {
-    throw new Error(t('无法转换 PowerPoint，请尝试上传 PDF。', 'Could not convert PowerPoint. Try uploading PDF slides.'));
+    throw new Error(t('文件转换失败，可以改传 PDF。', 'Could not convert the file. Try uploading a PDF.'));
   }
   if (!response.ok) {
     const { error, zh } = await response.json().catch(() => ({}));
-    throw new Error(t(zh ?? '请使用本地预览打开 PowerPoint，或上传 PDF。', error ?? 'Use the local preview for PowerPoint, or upload PDF slides.'));
+    throw new Error(t(zh ?? '请使用 Mac 本地预览打开此文件，或上传 PDF。', error ?? 'Use the local preview on your Mac to open this file, or upload a PDF.'));
   }
   return response.blob();
+}
+
+async function readDefenseMaterial(file) {
+  if (!Object.hasOwn(defenseOfficeTypes, extensionOf(file.name))) return readBoardMaterial(file);
+  const pdf = await openPresentation(file);
+  const pdfName = file.name.replace(/\.[^.]+$/, '.pdf');
+  const material = await readBoardMaterial(new File([pdf], pdfName, { type: 'application/pdf' }));
+  return { ...material, name: file.name };
 }
 
 function spreadSlides(count, maximum = 14) {
@@ -198,8 +212,8 @@ async function evidence(active, response) {
       catch { return ''; }
     })());
     const text = await active.slideText.get(page);
-    return { id: 's' + page, page, label: t('幻灯片 ', 'Slide ') + page,
-      text: text || (page === active.page ? '[Active slide image, if supplied]' : '') };
+    return { id: 's' + page, page, label: presentationPageLabel(active.deck, page),
+      text: text || (page === active.page ? '[Current page image, if supplied]' : '') };
   }));
   const materials = relevantBoardPassages(active.materials, {
     goal: active.field, step: [active.question?.text, response, active.presentation.at(-1)?.text].filter(Boolean).join(' '),
@@ -321,7 +335,7 @@ function paintNote() {
     const transcript = add(article, 'details');
     add(transcript, 'summary', t('陈述记录', 'Presentation transcript'));
     for (const item of note.presentation) {
-      setProofMath(add(transcript, 'p'), t('幻灯片 ', 'Slide ') + item.slide + ' · ' + item.text);
+      setProofMath(add(transcript, 'p'), presentationPageLabel(note.deck, item.slide) + ' · ' + item.text);
     }
   }
   if (note.history.length) {
@@ -448,16 +462,16 @@ find('defense-setup-form').addEventListener('submit', async event => {
   setupBusy = true;
   const button = event.currentTarget.querySelector('[type=submit]');
   button.disabled = true;
-  status.textContent = t('正在打开幻灯片和材料…', 'Opening slides and materials…');
+  status.textContent = t('正在打开答辩材料…', 'Opening defense materials…');
   try {
-    const [slides, materials] = await Promise.all([
-      openSlides(file), Promise.all(inputs.map(async input => {
-        try { return await readBoardMaterial(input); }
-        catch (error) { throw new Error(input.name + ' · ' + t(error.message)); }
-      }))
-    ]);
+    const slides = await openPresentation(file);
+    const materials = [];
+    for (const input of inputs) {
+      try { materials.push(await readDefenseMaterial(input)); }
+      catch (error) { throw new Error(input.name + ' · ' + t(error.message)); }
+    }
     const slidesDocument = await reader.open(slides);
-    if (!slidesDocument) throw new Error(t('无法打开幻灯片。', 'Could not open the slides.'));
+    if (!slidesDocument) throw new Error(t('无法打开主讲材料。', 'Could not open the presentation material.'));
     session = { id: crypto.randomUUID(), field, answerLocale, deck: file.name, materials, pages: slidesDocument.numPages,
       page: 1, slideText: new Map(), presentation: [], history: [], committee: 0, phase: 'presentation' };
     status.textContent = '';
@@ -473,7 +487,7 @@ find('defense-setup-form').addEventListener('submit', async event => {
     }
     await goToSlide(1);
   } catch (error) {
-    status.textContent = error.message || t('无法打开幻灯片。', 'Could not open the slides.');
+    status.textContent = error.message || t('无法打开主讲材料。', 'Could not open the presentation material.');
   } finally {
     setupBusy = false;
     button.disabled = false;

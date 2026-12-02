@@ -269,12 +269,12 @@ PDF 需要密码，请先解锁。|Unlock the PDF before attaching it.
 回答语言|Answer language
 普通话|Mandarin
 例如：理论计算机科学、图算法|For example: theoretical computer science, graph algorithms
-主讲幻灯片|Presentation slides
+主讲材料（PowerPoint、PDF 或 Word）|Presentation material (PowerPoint, PDF, or Word)
 补充材料（可选）|Supporting materials (optional)
 进入陈述|Enter presentation
 答辩笔记|Defense notes
 结束答辩|End defense
-幻灯片导航|Slide navigation
+页面导航|Page navigation
 开启麦克风|Enable microphone
 暂停麦克风|Pause microphone
 开启听筒|Enable audio
