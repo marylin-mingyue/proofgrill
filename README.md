@@ -8,7 +8,7 @@
 
 **A place to read theoretical computer science papers and work through their proofs.**
 
-Ask about a line in a PDF, work out a proof by hand on iPad, and have a tutor test the step your argument depends on.
+Ask about a line in a PDF, work out a proof by hand, and have a tutor test the step your argument depends on.
 
 [Quick start](#quick-start) · [iPad setup](#connect-an-ipad)
 
