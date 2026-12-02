@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="边读 Myerson 引理的证明，边用一张票的拍卖弄懂式 (2)–(4)。">
+  <meta name="theme-color" content="#f4f4ef">
+  <title>论文实验台 · Myerson 引理</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%23253144'/%3E%3Ccircle cx='24' cy='15' r='3' fill='%23a3cbfe'/%3E%3Ccircle cx='16' cy='29' r='3' fill='%23a3cbfe'/%3E%3Ccircle cx='32' cy='29' r='3' fill='%23ffc189'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="reader.js"></script>
+</head>
+<body>
+  <a class="skip" href="#paper">跳到讲义</a>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">∴</span><span>论文实验台</span></div>
+      <div class="topbar-meta"><span>算法博弈论</span><span aria-hidden="true">/</span><span>机制设计</span></div>
+      <a class="source-link" href="/?page=4">返回 PDF 阅读</a>
+    </div>
+  </header>
+
+  <main class="frame desk">
+    <section class="paper" id="paper" aria-label="Myerson 引理讲义">
+      <div class="paper-bar">
+        <div class="segments paper-switch" aria-label="讲义视图">
+          <button type="button" data-paper="notes" aria-pressed="true">证明导读</button>
+          <button type="button" data-paper="pdf" aria-pressed="false">原文 PDF</button>
+        </div>
+        <span class="paper-mark">CS364A · 第 3 讲</span>
+      </div>
+
+      <div class="paper-notes" id="paper-notes">
+        <p class="author">Tim Roughgarden <span aria-hidden="true">·</span> Stanford</p>
+        <h1 id="paper-title">Myerson 引理</h1>
+        <p class="paper-subtitle" lang="en">Myerson’s Lemma</p>
+        <div class="paper-intro">
+          <h2>如实报价，为什么要求分配单调？</h2>
+          <p>固定其他人的报价，比较同一个竞拍者的两个可能估值。讲义在 §5 分别写下两种情况下的诚实报价条件，再把它们合在一起。</p>
+        </div>
+        <div class="glossary">
+          <div class="symbols" aria-label="本段使用的符号">
+            <button class="symbol" type="button" data-term="bids" aria-controls="term-note" aria-expanded="false"><var>y, z</var></button>
+            <button class="symbol" type="button" data-term="allocation" aria-controls="term-note" aria-expanded="false"><var>x</var>(<span aria-hidden="true">·</span><span class="sr-only">任意报价</span>)</button>
+            <button class="symbol" type="button" data-term="payment" aria-controls="term-note" aria-expanded="false"><var>p</var>(<span aria-hidden="true">·</span><span class="sr-only">任意报价</span>)</button>
+          </div>
+          <div class="term-note" id="term-note" hidden>
+            <span id="term-text" role="status"></span>
+            <button type="button" class="quiet" id="close-term">收起</button>
+          </div>
+        </div>
+
+        <div class="equations">
+          <article class="equation eq-high" id="eq-2" data-equation="2" aria-labelledby="eq-title-2">
+            <div class="eq-caption"><h3 id="eq-title-2">真实估值为 <var>z</var></h3><span>式 (2)</span></div>
+            <div class="formula" role="math" aria-label="z 乘 x(z) 减 p(z)，大于等于 z 乘 x(y) 减 p(y)">
+              <span><var>z x</var>(<var>z</var>) − <var>p</var>(<var>z</var>)</span><span>≥</span><span><var>z x</var>(<var>y</var>) − <var>p</var>(<var>y</var>)</span>
+            </div>
+            <button class="text-action" type="button" data-open="2">看高估值的例子</button>
+          </article>
+          <article class="equation eq-low" id="eq-3" data-equation="3" aria-labelledby="eq-title-3">
+            <div class="eq-caption"><h3 id="eq-title-3">真实估值为 <var>y</var></h3><span>式 (3)</span></div>
+            <div class="formula" role="math" aria-label="y 乘 x(y) 减 p(y)，大于等于 y 乘 x(z) 减 p(z)">
+              <span><var>y x</var>(<var>y</var>) − <var>p</var>(<var>y</var>)</span><span>≥</span><span><var>y x</var>(<var>z</var>) − <var>p</var>(<var>z</var>)</span>
+            </div>
+            <button class="text-action" type="button" data-open="3">看低估值的例子</button>
+          </article>
+          <article class="equation eq-combined" id="eq-4" data-equation="4" aria-labelledby="eq-title-4" data-active="true">
+            <div class="eq-caption"><h3 id="eq-title-4">合并两个条件</h3><span>式 (4)</span></div>
+            <div class="formula formula-combined" role="math" aria-label="z 乘 x(y) 减 x(z) 的差，小于等于 p(y) 减 p(z)，小于等于 y 乘 x(y) 减 x(z) 的差">
+              <span><var>z</var>[<var>x</var>(<var>y</var>) − <var>x</var>(<var>z</var>)]</span><span>≤</span><span class="formula-middle"><var>p</var>(<var>y</var>) − <var>p</var>(<var>z</var>)</span><span>≤</span><span><var>y</var>[<var>x</var>(<var>y</var>) − <var>x</var>(<var>z</var>)]</span>
+            </div>
+            <button class="button paper-open" type="button" data-open="4">用例子讲这一步</button>
+          </article>
+        </div>
+        <p class="source-note">公式沿用讲义编号，中文为导读。<a href="https://theory.stanford.edu/~tim/f13/l/l3.pdf#page=4" target="_blank" rel="noopener noreferrer">查看讲义 §5</a></p>
+      </div>
+
+      <section class="pdf-pane" id="paper-pdf" aria-label="原文 PDF" hidden>
+        <p>原文第 4–5 页包含式 (2)–(4)。<a href="/?page=4">在内置阅读器打开</a></p>
+        <iframe id="pdf-frame" title="Tim Roughgarden 的 Myerson 引理原始讲义" data-url="/built-in/myerson.pdf#page=4"></iframe>
+      </section>
+    </section>
+
+    <aside class="lab" id="lab" aria-label="证明实验">
+      <div class="lab-top">
+        <span class="lab-label"><span class="lab-dot" aria-hidden="true"></span>证明实验</span>
+        <button type="button" class="lab-link" id="back-to-equation" aria-label="定位到原文式 (4)">定位式 (4)</button>
+      </div>
+
+      <section id="lab-intro" class="lab-pane lab-idle">
+        <h2 id="lab-title">报得越高，<br>反而拿不到票？</h2>
+        <p class="lead">一张票给报价第二高的人。你愿意花 7 元，另外两个人报了 1 元和 5 元。</p>
+        <div class="idle-art" role="img" aria-label="你报 3 元时排第二并拿到票。报 7 元时排第一却落选。">
+          <div class="idle-ticket low">
+            <span>报价</span><span class="display-number">3<small> 元</small></span><span class="ticket-result">中标</span>
+          </div>
+          <div class="idle-divider"><span>同一个人</span><span aria-hidden="true"></span></div>
+          <div class="idle-ticket high">
+            <span>报价</span><span class="display-number">7<small> 元</small></span><span class="ticket-result">落选</span>
+          </div>
+        </div>
+        <p class="idle-foot">从左侧打开式 (4) 的例子，试试收费能不能补救。</p>
+        <button type="button" class="button lab-start" data-open="4">打开买票例子</button>
+      </section>
+
+      <section id="lab-active" class="lab-pane" aria-label="买票实验" hidden>
+        <nav class="segments lab-switch" aria-label="实验步骤">
+          <button type="button" data-stage="example" aria-pressed="true">先看例子</button>
+          <button type="button" data-stage="price" aria-pressed="false">试收费</button>
+          <button type="button" data-stage="check" aria-pressed="false">自测一下</button>
+        </nav>
+
+        <section class="phase" id="phase-example">
+          <h2>同一个人，两种可能的估值</h2>
+          <p class="lead">另外两个人报 1 元和 5 元。第二高价拿票，落选免费。</p>
+          <div class="controls">
+            <div>
+              <span class="control-label" id="example-value-label">这张票对我值</span>
+              <div class="segments lab-switch" role="group" aria-labelledby="example-value-label">
+                <button class="case-low" type="button" data-value="3" aria-pressed="false"><i></i>3 元</button>
+                <button class="case-high" type="button" data-value="7" aria-pressed="true"><i></i>7 元</button>
+              </div>
+            </div>
+            <div>
+              <span class="control-label" id="bid-choice-label">我实际报价</span>
+              <div class="segments lab-switch" role="group" aria-labelledby="bid-choice-label">
+                <button type="button" data-bid="3" aria-pressed="false">报 3 元</button>
+                <button type="button" data-bid="7" aria-pressed="true">报 7 元</button>
+              </div>
+            </div>
+          </div>
+          <ol class="rank" id="ranking" role="list" aria-label="从高到低的报价排名"></ol>
+          <div id="example-result" class="result" role="status"></div>
+          <button type="button" class="button lab-primary" data-stage="price">能靠收费解决吗？</button>
+        </section>
+
+        <section class="phase" id="phase-price" hidden>
+          <h2>一笔收费，两个条件</h2>
+          <p class="lead">举例说，中标收 2 元时，票值 7 元的人改报 3 元会拿到票，净收益有 5 元。把收费调高试试。</p>
+          <div>
+            <span class="control-label" id="price-value-label">这次先看哪一种真实估值？</span>
+            <div class="segments lab-switch" role="group" aria-labelledby="price-value-label">
+              <button class="case-low" type="button" data-value="3" aria-pressed="false"><i></i>3 元</button>
+              <button class="case-high" type="button" data-value="7" aria-pressed="true"><i></i>7 元</button>
+            </div>
+          </div>
+          <div class="number-line" id="number-line">
+            <div class="price-label"><label for="fee">中标收费</label><output id="fee-output" for="fee">2 元</output></div>
+            <div class="fee-track"><input id="fee" type="range" min="0" max="12" step="0.5" value="2"></div>
+            <div class="axis" aria-hidden="true"><span>0</span><span>3</span><span>7</span><span>12</span></div>
+            <div class="plot" role="img" id="payment-plot">
+              <div class="plot-row low" data-plot="3"><span>估值 3</span><div class="track"><i class="allowed"></i><i class="pointer"></i></div></div>
+              <div class="plot-row high" data-plot="7"><span>估值 7</span><div class="track"><i class="allowed"></i><i class="pointer"></i></div></div>
+            </div>
+          </div>
+          <div id="price-result" class="result" role="status"><p id="price-feedback"></p><p class="formula-bridge"><span id="bridge-label"></span><span id="bridge-formula"></span><span id="bridge-verdict"></span></p></div>
+          <p class="legend">彩色区间是对应估值愿意如实报价的收费范围。落选费为 0 元。</p>
+          <div class="lab-actions">
+            <button type="button" class="button lab-primary" data-stage="check">拿一个新价格试试</button>
+            <button type="button" class="lab-link" id="show-combined">对照式 (4)</button>
+          </div>
+        </section>
+
+        <section class="phase" id="phase-check" hidden>
+          <h2>把中标费改到 8 元</h2>
+          <p class="lead">还是同一场拍卖。现在票对你值 3 元。你会报哪个价？</p>
+          <div class="quiz-options" aria-label="选择报价">
+            <button class="quiz-option" type="button" data-answer="3" aria-pressed="false"><span>报 3 元</span><small>拿到票，付 8 元</small></button>
+            <button class="quiz-option" type="button" data-answer="7" aria-pressed="false"><span>报 7 元</span><small>落选，付 0 元</small></button>
+          </div>
+          <div class="result" id="quiz-result" role="status" hidden></div>
+          <button class="button lab-secondary" type="button" id="read-on">回到原文</button>
+        </section>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

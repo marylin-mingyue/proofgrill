@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f4ee">
+  <title>论文实验台 · PDF 阅读</title>
+  <link rel="stylesheet" href="/focus.css">
+  <script type="module" src="/focus.js"></script>
+  <script type="module" src="/ipad-setup.js"></script>
+</head>
+<body>
+  <svg class="reader-icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="reader-board-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8m-8-9 2-3 3 3 3-4"/></symbol>
+    <symbol id="reader-back-icon" viewBox="0 0 24 24"><path d="m11 5-7 7 7 7m-7-7h15"/></symbol>
+    <symbol id="reader-file-icon" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="reader-settings-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#fffefa"/><circle cx="15" cy="12" r="2" fill="#fffefa"/><circle cx="10" cy="18" r="2" fill="#fffefa"/></symbol>
+    <symbol id="reader-car-icon" viewBox="0 0 24 24"><path d="m4.5 12 2.1-4.8a2 2 0 0 1 1.8-1.2h7.2a2 2 0 0 1 1.8 1.2l2.1 4.8m-16 0h17v5h-17zm2 5v2m13-2v2m-11-5h1m7 0h1"/></symbol>
+    <symbol id="library-stack" viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zm0 14a2 2 0 0 1 2-2h11M9 8h5m-5 4h4"/></symbol>
+    <symbol id="library-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="library-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="library-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
+    <symbol id="library-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="library-edit" viewBox="0 0 24 24"><path d="M13 6h-7a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h11a2 2 0 0 0 2-2v-7m-8 3 1-4 7-7 3 3-7 7z"/></symbol>
+    <symbol id="library-search-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></symbol>
+    <symbol id="library-upload" viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="library-music" viewBox="0 0 24 24"><path d="M9 17.5V6l11-2v11.5M9 10l11-2"/><ellipse cx="6.5" cy="17.5" rx="2.5" ry="2"/><ellipse cx="17.5" cy="15.5" rx="2.5" ry="2"/></symbol>
+  </svg>
+  <main class="paper-home" id="paper-home">
+    <header class="library-topbar">
+      <div class="home-controls">
+        <button type="button" class="button ipad-setup-trigger" id="connect-ipad" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 17.5h2"/></svg><span>连接 iPad</span>
+        </button>
+        <button type="button" class="reader-icon music-toggle" data-study-music aria-label="背景音乐" title="背景音乐" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#library-music"/></svg></button>
+        <a class="reader-icon" id="home-whiteboard" href="/voice.html?standalone=1" aria-label="打开白板" title="打开白板"><svg aria-hidden="true"><use href="#reader-board-icon"/></svg></a>
+        <button type="button" class="reader-icon" data-study-settings aria-label="设置" title="设置"><svg aria-hidden="true"><use href="#reader-settings-icon"/></svg></button>
+      </div>
+    </header>
+    <section id="paper-library" class="paper-library" aria-label="文献库">
+      <nav class="library-sidebar" aria-label="文件夹">
+        <div class="library-folder-heading">
+          <h2>文件夹</h2>
+          <button class="library-icon-button" type="button" id="rename-folder" title="重命名文件夹" aria-label="重命名文件夹" hidden><svg aria-hidden="true"><use href="#library-edit"/></svg></button>
+          <button class="library-icon-button" type="button" id="new-folder" title="新建文件夹" aria-label="新建文件夹"><svg aria-hidden="true"><use href="#library-plus"/></svg></button>
+        </div>
+        <div id="library-folders" class="library-folders"></div>
+      </nav>
+      <div class="library-contents">
+        <div class="library-contents-header">
+          <div class="library-section-heading"><h1 id="library-heading">全部论文</h1><p id="library-count"></p></div>
+          <div class="library-actions">
+            <label class="library-search-field"><svg aria-hidden="true"><use href="#library-search-icon"/></svg><input type="search" id="library-search" placeholder="搜索文献" aria-label="搜索文献"></label>
+            <button type="button" class="paper-open-button" id="upload" disabled><svg aria-hidden="true"><use href="#library-upload"/></svg>上传 PDF</button>
+          </div>
+        </div>
+        <p id="home-status" role="status" hidden></p>
+        <ol id="library-papers"></ol>
+        <div id="library-empty" class="library-empty" hidden><svg aria-hidden="true"><use href="#library-stack"/></svg><p id="library-empty-text"></p></div>
+      </div>
+    </section>
+  </main>
+  <input type="file" id="file" accept=".pdf,application/pdf" hidden>
+  <dialog class="study-dialog" id="folder-dialog" aria-labelledby="folder-title">
+    <h2 id="folder-title"></h2>
+    <form id="folder-form"><label class="study-field"><span>名称</span><input type="text" id="folder-name" maxlength="70" required></label>
+      <label class="study-field"><span>文件夹颜色</span><span class="folder-color-input"><i id="folder-color-swatch" aria-hidden="true"></i><select id="folder-color"></select></span></label>
+      <p id="folder-status" role="status"></p><button type="button" class="button" id="cancel-folder">取消</button> <button class="button" type="submit">保存</button>
+    </form>
+  </dialog>
+
+  <dialog class="study-dialog ipad-setup" id="ipad-setup" aria-labelledby="ipad-setup-title">
+    <header><h2 id="ipad-setup-title">连接 iPad</h2><form method="dialog"><button class="close-card" aria-label="关闭">×</button></form></header>
+    <p id="ipad-setup-status" role="status" hidden></p>
+    <div id="ipad-setup-options" hidden>
+      <p class="ipad-setup-lead">用 iPad 相机扫码，然后点「连接」。两台设备需在同一个 Wi-Fi。</p>
+      <img id="ipad-pair-qr" width="216" height="216" alt="iPad 配对二维码">
+      <details>
+        <summary>首次连接？安装证书</summary>
+        <p>下载证书并通过隔空投送发到 iPad。在「设置 → 已下载描述文件」安装，再到「通用 → 关于本机 → 证书信任设置」信任 Myerson iPad HTTPS Root。</p>
+        <a class="button" href="/api/ipad-setup/profile" download>下载证书</a>
+      </details>
+      <details>
+        <summary>手动连接</summary>
+        <p>在 iPad 的 Safari 打开这个地址，输入下方配对码。</p>
+        <p class="ipad-pair-address"><code id="ipad-pair-url"></code><br><strong id="ipad-pair-code"></strong></p>
+      </details>
+    </div>
+    <button type="button" class="button" id="ipad-pair-retry" hidden>获取新二维码</button>
+  </dialog>
+
+  <main id="reader" hidden>
+    <div class="reader-head">
+      <button class="reader-icon" type="button" id="back-home" aria-label="返回文献库" title="返回文献库"><svg aria-hidden="true"><use href="#reader-back-icon"/></svg></button>
+      <div class="document-heading">
+        <h1 id="doc-title" tabindex="-1"></h1>
+        <p class="interaction-hint" id="doc-hint"></p>
+        <p class="interaction-hint" id="paper-sync-status" role="status" hidden></p>
+      </div>
+      <button type="button" class="reader-icon" id="sync-paper" title="同步这篇论文" aria-label="同步这篇论文" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a7 7 0 0 1 12-1l2 2m0-5v5h-5M18 16a7 7 0 0 1-12 1l-2-2m0 5v-5h5"/></svg></button>
+      <a class="reader-icon" id="voice-entry" href="/voice.html?standalone=1" aria-label="打开论文白板" title="打开论文白板" hidden><svg aria-hidden="true"><use href="#reader-board-icon"/></svg></a>
+      <button type="button" class="reader-icon music-toggle" data-study-music aria-label="背景音乐" title="背景音乐" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#library-music"/></svg></button>
+      <button type="button" class="reader-icon" data-study-settings aria-label="设置" title="设置"><svg aria-hidden="true"><use href="#reader-settings-icon"/></svg></button>
+    </div>
+    <section class="reading-area" aria-label="PDF 阅读区">
+      <div class="toolbar" aria-label="阅读控制">
+        <div class="toolbar-group">
+          <button type="button" class="tool arrow" id="prev" aria-label="上一页" title="上一页" disabled>‹</button>
+          <label class="sr-only" for="page-number">页码</label>
+          <input class="page-number" id="page-number" type="number" min="1" value="1" inputmode="numeric" disabled>
+          <span class="page-total">/ <span id="page-total">–</span></span>
+          <button type="button" class="tool arrow" id="next" aria-label="下一页" title="下一页" disabled>›</button>
+        </div>
+        <button type="button" class="tool saved-questions-button" id="saved-questions"
+          aria-controls="question-list-panel" aria-expanded="false" hidden>问号</button>
+        <div class="toolbar-group annotation-tools" role="group" aria-label="PDF 批注">
+          <button type="button" class="tool annotation-tool" id="pdf-read" aria-label="选字模式" title="选字模式" aria-pressed="true" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10m-5 0v16m-5 0h10"/></svg></button>
+          <button type="button" class="tool annotation-tool" id="pdf-pen" aria-label="画笔批注" title="画笔批注" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 11-11-3.5-3.5-11 11L4 20ZM13 7.5l3.5 3.5"/></svg></button>
+          <button type="button" class="tool annotation-tool" id="pdf-eraser" aria-label="擦除批注" title="擦除批注" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 19-4-4 10-11 8 7-7 8H7Zm2-10 7 6m-6 4h11"/></svg></button>
+          <button type="button" class="tool annotation-tool" id="pdf-undo" aria-label="撤销批注" title="撤销批注" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-4 4 4 4M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+          <button type="button" class="tool annotation-tool pen-config" id="reader-pen-settings" aria-label="画笔设置" title="画笔设置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/></svg></button>
+        </div>
+        <div class="toolbar-group zoom">
+          <button type="button" class="tool" id="zoom-out" aria-label="缩小" title="缩小" disabled>−</button>
+          <button type="button" class="tool fit-button" id="zoom-fit" title="恢复适宽" aria-label="恢复适宽" disabled>适宽</button>
+          <button type="button" class="tool" id="zoom-in" aria-label="放大" title="放大" disabled>+</button>
+        </div>
+      </div>
+      <div class="page-zone" id="page-zone">
+        <div id="page-status" class="page-status" role="status">
+          <p id="page-status-text">正在打开 PDF…</p>
+          <button class="button" id="choose-another-pdf" type="button" hidden>选择另一个 PDF</button>
+        </div>
+        <div class="pdf-page" id="pdf-page" hidden aria-label="PDF 正文"></div>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="reader-icon roadmap-trigger" id="roadmap-trigger" title="证明路线图" aria-label="证明路线图" aria-expanded="false" aria-controls="roadmap" hidden><svg aria-hidden="true"><use href="#reader-car-icon"/></svg></button>
+  <aside class="roadmap" id="roadmap" aria-labelledby="roadmap-title" hidden>
+    <header class="roadmap-header"><h2 id="roadmap-title">证明路线图</h2><button class="close-card" type="button" id="roadmap-close" aria-label="收起路线图" title="收起路线图">×</button></header>
+    <p id="roadmap-status" class="roadmap-status" role="status"></p>
+    <button class="button" type="button" id="roadmap-retry" hidden>重新生成</button>
+    <label class="sr-only" for="roadmap-result">切换主结果</label>
+    <select id="roadmap-result" hidden></select>
+    <div class="roadmap-route" id="roadmap-route" hidden>
+      <div class="roadmap-road" aria-hidden="true"></div>
+      <svg class="roadmap-car" id="roadmap-car" aria-hidden="true" viewBox="0 0 36 36"><rect x="1" y="1" width="34" height="34" rx="12" fill="#d5e4c9"/><use href="#reader-car-icon" x="6" y="6" width="24" height="24"/></svg>
+      <ol id="roadmap-steps"></ol>
+    </div>
+    <div class="roadmap-preview" id="roadmap-preview" hidden>
+      <h3 id="roadmap-preview-title"></h3><p id="roadmap-goal"></p><p id="roadmap-role"></p>
+      <button type="button" class="button" id="roadmap-locate"></button>
+    </div>
+  </aside>
+
+  <div class="selection-actions" id="selection-actions" hidden>
+    <button type="button" class="explain-button" id="explain" hidden><span aria-hidden="true">✧</span> 问这段</button>
+    <button type="button" class="save-question" id="save-selection">先记个问号</button>
+  </div>
+  <div class="source-return" id="source-return" hidden>
+    <p id="source-arrival"></p>
+    <button type="button" class="button" id="return-reading">← 返回阅读位置</button>
+  </div>
+  <aside class="agent-card" id="agent-card" aria-labelledby="agent-title" hidden>
+    <div class="card-heading">
+      <div><p class="card-meta" id="line-source"></p><h2 id="agent-title" tabindex="-1">解释这行</h2></div>
+      <button class="close-card" type="button" id="close-card" aria-label="收起解释" title="收起解释">×</button>
+    </div>
+    <blockquote id="quote" dir="auto"></blockquote>
+    <div class="reading-prompts" id="reading-prompts" aria-label="快速提问" hidden>
+      <button type="button" class="button" data-reading-prompt="role">这段在做什么</button>
+      <button type="button" class="button" data-reading-prompt="translate">翻译</button>
+      <button type="button" class="button" data-reading-prompt="hint">给一步提示</button>
+    </div>
+    <form class="ask-form" id="ask-form">
+      <label class="sr-only" for="question">你想问这段什么</label>
+      <input type="text" id="question" maxlength="250" placeholder="你想问这段什么？" required>
+      <button type="submit" class="button">提问</button>
+    </form>
+    <div class="answer" id="answer" aria-live="polite" aria-atomic="true"></div>
+    <div class="card-actions">
+      <button type="button" class="button agent-run" id="agent-run" hidden></button>
+      <button type="button" class="locate" id="locate">定位原文</button>
+      <button type="button" class="locate" id="save-active-question" hidden>先记个问号</button>
+      <button type="button" class="locate" id="return-card-reading" hidden>← 返回阅读位置</button>
+      <button type="button" class="locate explanation-discard" id="remove-explanation" hidden><span aria-hidden="true">×</span> 移除解释</button>
+    </div>
+  </aside>
+  <aside class="agent-card question-list-panel" id="question-list-panel" aria-labelledby="question-list-title" hidden>
+    <div class="card-heading">
+      <h2 id="question-list-title" tabindex="-1">记下的问号</h2>
+      <button type="button" class="close-card" id="close-questions" aria-label="收起问号列表">×</button>
+    </div>
+    <ul id="question-list" class="question-list"></ul>
+    <p id="question-list-empty" class="question-list-empty" hidden>这里的问号都已移除。</p>
+  </aside>
+  <div class="question-feedback" id="question-feedback" role="status" hidden></div>
+  <div class="sr-only" id="announcement" aria-live="polite"></div>
+</body>
+</html>

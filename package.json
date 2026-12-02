@@ -1,0 +1,14 @@
+{
+  "name": "myerson-reader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && node scripts/preview.mjs --codex"
+  },
+  "dependencies": {
+    "katex": "0.19.1",
+    "mathjax": "3.2.2",
+    "qrcode-generator": "2.0.4"
+  }
+}

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f4ee">
+  <title>口述证明 · 论文实验台</title>
+  <link rel="stylesheet" href="/focus.css">
+  <link rel="stylesheet" href="/voice.css">
+  <script type="module" src="/voice.js"></script>
+</head>
+<body class="voice-page">
+  <svg class="board-icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 4.7-1 10.6-10.6a2.5 2.5 0 0 0-3.5-3.5L5.2 15.5 4 20Z"/><path d="m13.8 6.9 3.4 3.4M4 20h16"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m6.5 18.5-3-3a2 2 0 0 1 0-2.8l8.1-8.1a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8l-6.1 6.1H6.5ZM8 8.4l7.6 7.6M11 18.5h9"/></symbol>
+    <symbol id="i-lasso" viewBox="0 0 24 24"><path d="M7.7 15.8C4.9 14.9 3 13.1 3 10.4 3 6.8 6.8 4 11.9 4s9.1 2.8 9.1 6.4c0 3.5-4 6.4-9.1 6.4-2.1 0-3.2-1.2-3.2-2.4 0-.9.7-1.5 1.6-1.5 1.3 0 1.9 1 1.9 2.1 0 2.3-2.7 4.9-5.6 5"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1a1.5 1.5 0 0 1 3 0v2m0-1a1.5 1.5 0 0 1 3 0v2m0-1a1.5 1.5 0 0 1 3 0v3c0 4-2.5 7-6.5 7h-1.1c-2.7 0-4.2-.9-5.6-2.7L4.2 14a1.6 1.6 0 0 1 2.3-2.2l2.5 2"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="m8 6-4 4 4 4M4 10h10a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></symbol>
+    <symbol id="i-meeting-star" viewBox="0 0 24 24"><path d="m12 2.6 2.85 5.78 6.38.93-4.62 4.5 1.1 6.36L12 17.17l-5.71 3 1.1-6.36-4.62-4.5 6.38-.93z"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5.5a4 4 0 0 1 0 5m2-7a7 7 0 0 1 0 9"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Zm13 1 4 4m0-4-4 4"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01m3.3 0h.01m3.4 0h.01m3.3 0h.01M7 14h.01m3 0h7"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m-5-6c0-2-3-2.5-3-6a6 6 0 1 1 12 0c0 3.5-3 4-3 6H9Z"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m10 13 6-6a2.2 2.2 0 0 1 3 3l-8.3 8.3a4 4 0 0 1-5.6-5.6l8.4-8.4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.2 4.2L19 6.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5c-2.5-1.8-5.5-2-8-1v12c3-1 5.7-.6 8 1 2.3-1.6 5-2 8-1v-12c-2.5-1-5.5-.8-8 1Zm0 0v12"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 6.5-5.5 5.5 5.5 5.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M5 11a7 7 0 1 1 2 6m-2-6V5m0 6h6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5.5 10 6.5-10 6.5v-13Z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m4 11 16-6-6 15-2.5-6.5L4 11Zm7.5 2.5L20 5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6v-17Zm7.5 0V8H18M9 12h6m-6 4h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#fffefa"/><circle cx="15" cy="12" r="2" fill="#fffefa"/><circle cx="10" cy="18" r="2" fill="#fffefa"/></symbol>
+  </svg>
+  <header class="topbar">
+    <a class="lab-link" id="setup-source" href="/">← 回原文</a>
+    <button type="button" class="board-tool" data-study-settings aria-label="设置" title="设置"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+  </header>
+  <main class="voice-main">
+    <div id="setup-view" class="setup-view">
+      <header class="voice-intro">
+        <p class="document-meta" id="setup-document"></p>
+        <h1>口述证明</h1>
+      </header>
+      <form class="voice-setup" id="practice-setup">
+        <div class="setup-range">
+          <label for="proof-range" id="proof-range-label">证明范围</label>
+          <select id="proof-range"></select>
+          <div class="custom-pages" id="custom-pages" hidden>
+            <label for="start-page">起始页</label><input id="start-page" type="number" min="1" value="4">
+            <label for="end-page">结束页</label><input id="end-page" type="number" min="1" value="5">
+          </div>
+        </div>
+        <div class="setup-goal">
+          <label for="proof-goal">证明目标</label>
+          <textarea id="proof-goal" rows="2" maxlength="180" required placeholder="写下这次要证明什么"></textarea>
+        </div>
+        <button type="submit" class="button voice-primary">打开白板</button>
+      </form>
+      <section id="saved-boards" class="saved-boards" aria-labelledby="notes-title" hidden>
+        <h2 id="notes-title">这篇文献的笔记</h2>
+        <ul id="saved-boards-list"></ul>
+      </section>
+    </div>
+
+    <section class="proof-practice" id="proof-practice" aria-label="口述证明白板" hidden>
+      <header class="practice-goal">
+        <div class="goal-text">
+          <p id="current-range"></p>
+          <h2 id="current-goal" tabindex="-1"></h2>
+        </div>
+        <div class="goal-actions">
+          <a class="board-tool" id="practice-source" href="/" aria-label="返回阅读" title="返回阅读"><svg aria-hidden="true"><use href="#i-book"/></svg></a>
+          <button type="button" class="board-tool" data-study-settings aria-label="设置" title="设置"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+          <button type="button" class="board-tool" id="change-range" aria-label="返回设置" title="返回设置"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+        </div>
+      </header>
+      <div class="board-tools" aria-label="白板工具">
+        <div class="ink-tools" role="group" aria-label="书写工具">
+          <button type="button" class="board-tool" data-tool="pen" aria-label="画笔" title="画笔" aria-pressed="true"><svg aria-hidden="true"><use href="#i-pen"/></svg></button>
+          <button type="button" class="board-tool" data-tool="eraser" aria-label="橡皮" title="橡皮" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eraser"/></svg></button>
+          <button type="button" class="board-tool" data-tool="lasso" aria-label="套索" aria-pressed="false" title="套索 · 圈出笔迹，再拖动"><svg aria-hidden="true"><use href="#i-lasso"/></svg></button>
+          <button type="button" class="board-tool" id="finger-mode" aria-label="允许手指书写" title="Pencil 优先" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-hand"/></svg></button>
+        </div>
+        <div class="palette" role="group" aria-label="画笔颜色">
+          <button type="button" class="ink-color" data-color="#28372f" style="--swatch:#28372f" aria-label="墨黑" aria-pressed="true"></button>
+          <button type="button" class="ink-color" data-color="#3269ab" style="--swatch:#3269ab" aria-label="蓝色" aria-pressed="false"></button>
+          <button type="button" class="ink-color" data-color="#368057" style="--swatch:#368057" aria-label="绿色" aria-pressed="false"></button>
+          <button type="button" class="ink-color" data-color="#bc5046" style="--swatch:#bc5046" aria-label="红色" aria-pressed="false"></button>
+          <button type="button" class="board-tool pen-config" id="board-pen-settings" aria-label="画笔设置" title="画笔设置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/></svg></button>
+        </div>
+        <button type="button" class="board-tool" id="undo-stroke" aria-label="撤销笔迹" title="撤销笔迹" disabled><svg aria-hidden="true"><use href="#i-undo"/></svg></button>
+        <div class="conversation-tools" role="group" aria-label="导师和资料">
+          <button type="button" class="board-tool mic-button" id="microphone" aria-pressed="false" aria-describedby="tutor-inputs" title="开始对话">
+            <svg aria-hidden="true"><use href="#i-mic"/></svg><span class="sr-only" id="mic-text">开始对话</span>
+          </button>
+          <span class="sr-only" id="tutor-inputs">对话开启时，导师会参考你的口述和白板笔迹。</span>
+          <button type="button" class="board-tool" id="voice-reply" aria-label="朗读导师回复" aria-pressed="true" title="关闭朗读"><svg aria-hidden="true"><use href="#i-sound"/></svg></button>
+          <button type="button" class="board-tool" id="toggle-text" aria-label="打字提问" title="打字提问" aria-controls="proof-turn" aria-expanded="false"><svg aria-hidden="true"><use href="#i-keyboard"/></svg></button>
+          <button type="button" class="board-tool" id="hint-board" aria-label="给我一步提示" title="给我一步提示"><svg aria-hidden="true"><use href="#i-bulb"/></svg></button>
+          <button type="button" class="board-tool materials-tool" id="open-materials" aria-label="白板资料" title="白板资料" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-clip"/></svg><span id="materials-count" aria-hidden="true" hidden></span></button>
+          <button type="button" class="board-tool finish-tool" id="finish-board" aria-label="结束会话" title="结束会话" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button type="button" class="board-tool" id="review-meeting" aria-label="查看会话结算" title="查看会话结算" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#i-meeting-star"/></svg></button>
+          <button type="button" class="board-tool finish-tool" id="export-note" aria-label="导出 PDF" title="导出 PDF" hidden><svg aria-hidden="true"><use href="#i-download"/></svg></button>
+        </div>
+      </div>
+      <div class="board-surface" id="board-surface">
+        <canvas id="writing-board" aria-label="用 Apple Pencil、触摸或鼠标书写"></canvas>
+        <canvas id="tutor-corrections" aria-hidden="true"></canvas>
+        <p class="board-placeholder" id="board-placeholder">在这里写下你的第一步</p>
+        <p class="tool-hint" id="tool-hint" hidden>圈出笔迹，再拖动</p>
+        <figure class="tutor-sketch" id="tutor-sketch" aria-labelledby="tutor-sketch-title" aria-describedby="tutor-sketch-description" hidden>
+          <figcaption class="tutor-sketch-header">
+            <span id="tutor-sketch-title" lang="en"></span>
+            <button type="button" id="redraw-sketch" class="board-tool" aria-label="重画" title="重画"><svg aria-hidden="true"><use href="#i-replay"/></svg></button>
+            <button type="button" id="close-sketch" class="board-tool" aria-label="关闭导师绘图" title="关闭导师绘图"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+          </figcaption>
+          <p class="sr-only" id="tutor-sketch-description" lang="en"></p>
+          <div class="tutor-sketch-stage">
+            <canvas aria-hidden="true"></canvas>
+            <div class="tutor-sketch-labels" aria-hidden="true"></div>
+            <div class="tutor-sketch-hand" aria-hidden="true" hidden><img src="/tutor-hand.png" alt=""></div>
+          </div>
+        </figure>
+        <div class="proof-caption" id="proof-caption" hidden>
+          <div class="caption-copy"><div role="status" lang="en"><p id="caption-support"></p><p id="caption-text"></p></div>
+            <button type="button" id="caption-source" class="caption-source" hidden></button>
+          </div>
+          <button type="button" id="replay-caption" class="board-tool caption-tool" aria-label="重播语音" title="重播语音" hidden><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+          <button type="button" id="dismiss-caption" class="board-tool caption-tool" aria-label="收起字幕" title="收起字幕"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <form class="text-overlay" id="proof-turn" hidden>
+          <label for="written-turn" class="sr-only">写下这一步，或直接提问</label>
+          <input id="written-turn" maxlength="500" placeholder="写下这一步，或直接提问" required>
+          <button type="submit" class="board-tool voice-primary" aria-label="送出问题" title="送出问题"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
+        </form>
+      </div>
+      <footer class="board-status">
+        <div class="tutor-status">
+          <span id="speech-state" role="status"></span>
+          <span id="model-state" role="status"></span>
+          <button type="button" class="model-action" id="model-action" hidden>取消等待</button>
+          <button type="button" class="model-action" id="recall-caption" hidden>上一条回复</button>
+          <button type="button" class="model-action clear-corrections" id="clear-corrections" hidden>清除红圈</button>
+        </div>
+        <span id="save-state" role="status"></span>
+      </footer>
+    </section>
+    <dialog class="meeting-results" id="meeting-results" aria-labelledby="meeting-results-title">
+      <div class="meeting-reward">
+        <h2 id="meeting-results-title">本次练习完成</h2>
+        <p id="meeting-goal"></p>
+        <div class="meeting-stars" id="meeting-stars" aria-hidden="true"></div>
+        <template id="meeting-star-template">
+          <span class="meeting-star">
+            <svg aria-hidden="true"><use href="#i-meeting-star"/></svg>
+            <svg class="meeting-star-fill" aria-hidden="true"><use href="#i-meeting-star"/></svg>
+          </span>
+        </template>
+        <p id="meeting-rating" role="status" hidden></p>
+        <p id="meeting-status" role="status" hidden></p>
+        <button class="button" id="meeting-retry" type="button" hidden>重试结算</button>
+      </div>
+      <section id="meeting-summary" hidden>
+        <h3>思路回顾</h3>
+        <ul id="meeting-outline"></ul>
+      </section>
+      <section>
+        <h3>导师提问</h3>
+        <ol id="meeting-questions"></ol>
+        <p id="meeting-no-questions" hidden>这次导师没有提问。</p>
+      </section>
+      <form method="dialog" class="meeting-actions"><button class="button voice-primary">返回白板</button></form>
+    </dialog>
+    <dialog id="materials-dialog" class="materials-dialog" aria-labelledby="materials-heading">
+      <header class="materials-header">
+        <h2 id="materials-heading">白板资料</h2>
+        <form method="dialog"><button class="board-tool" aria-label="关闭资料" title="关闭资料"><svg aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <section id="materials-home">
+        <ul id="materials-list" class="materials-list" aria-label="已添加的资料"></ul>
+        <p id="materials-empty" class="materials-empty">添加讲义或笔记，导师会参考相关段落。</p>
+        <div class="materials-add">
+          <button type="button" id="add-materials" class="button"><svg aria-hidden="true"><use href="#i-plus"/></svg>添加资料</button>
+          <small>PDF、TXT、Markdown · 单份 20 MB</small>
+          <input id="material-files" type="file" accept=".pdf,.txt,.md,.markdown" multiple hidden>
+        </div>
+        <p id="materials-status" class="materials-status" role="status"></p>
+      </section>
+      <section id="material-preview" class="material-preview" hidden>
+        <button type="button" id="materials-back" class="button"><svg aria-hidden="true"><use href="#i-back"/></svg>资料列表</button>
+        <h3 id="material-preview-name"></h3>
+        <p id="material-preview-location"></p>
+        <div id="material-excerpt" class="material-excerpt"></div>
+        <a id="material-file-link" class="button" target="_blank" rel="noopener">打开原文件</a>
+      </section>
+    </dialog>
+  </main>
+</body>
+</html>
