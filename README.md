@@ -1,5 +1,11 @@
 # Paper Lab
 
+<h2 align="center">Teach is Always the Best Way To Learn</h2>
+
+<h2 align="center">寓教于乐</h2>
+
+![An excited learner says “I get it! I get it!” and the tutor replies “I don't think so”](docs/illustrations/proofgrill-tutor-banner.png)
+
 **A place to read theoretical computer science papers and work through their proofs.**
 
 Ask about a line in a PDF, work out a proof by hand on iPad, and have a tutor test the step your argument depends on.
